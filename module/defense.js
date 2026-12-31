@@ -106,7 +106,9 @@ function formuleDefense(actor, type) {
     if (bonus) morceaux.push(bonus);
     if (type === "block") {
         const boucliers = getBoucliers(actor);
-        if (boucliers.length) morceaux.push(voidHorizonEquipement.getDeQualite(boucliers[0].qualite));
+        // Qualité du bouclier : des dés, un malus fixe, ou rien
+        const qualite = boucliers.length ? voidHorizonEquipement.getDeQualite(boucliers[0].qualite) : "";
+        if (qualite) morceaux.push(qualite);
         const bonusBouclier = boucliers.reduce((somme, b) => somme + (parseInt(b.bonus) || 0), 0);
         if (bonusBouclier > 0) morceaux.push(bonusBouclier);
     }

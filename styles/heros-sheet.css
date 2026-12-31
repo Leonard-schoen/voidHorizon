@@ -1571,13 +1571,6 @@ textarea:focus {
 }
 
 /* Styles pour l'onglet Traits */
-.traits-section {
-    background: rgba(255, 255, 255, 0.9);
-    border: 2px solid #800000;
-    border-radius: 8px;
-    padding: 20px;
-}
-
 .traits-header {
     display: flex;
     justify-content: space-between;
@@ -1594,46 +1587,7 @@ textarea:focus {
     font-weight: bold;
 }
 
-.create-trait-btn {
-    background: linear-gradient(135deg, #4CAF50, #45a049);
-    color: white;
-    border: none;
-    border-radius: 6px;
-    padding: 8px 16px;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: bold;
-    transition: all 0.2s ease;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.create-trait-btn:hover {
-    background: linear-gradient(135deg, #45a049, #3d8b40);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-}
-
 /* Message d'information des traits */
-.traits-info {
-    background: rgba(33, 150, 243, 0.1);
-    border: 1px solid #2196F3;
-    border-radius: 6px;
-    padding: 12px;
-    margin-bottom: 20px;
-}
-
-.traits-info p {
-    margin: 0;
-    color: #1976D2;
-    font-size: 14px;
-    line-height: 1.4;
-}
-
-.traits-info i {
-    margin-right: 8px;
-    color: #2196F3;
-}
-
 /* Formulaire de création de trait */
 .trait-form-container {
     margin-bottom: 20px;
@@ -1739,116 +1693,7 @@ textarea:focus {
 }
 
 /* Liste des traits existants */
-.traits-list {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-}
-
-.trait {
-    background: rgba(255, 255, 255, 0.8);
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    padding: 15px;
-    transition: all 0.2s ease;
-}
-
-.trait:hover {
-    border-color: #800000;
-    box-shadow: 0 2px 8px rgba(128, 0, 0, 0.1);
-}
-
-.trait-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 10px;
-}
-
-.trait-name {
-    flex: 1;
-}
-
-.trait-name h4 {
-    margin: 0 0 5px 0;
-    color: #800000;
-    font-size: 16px;
-    font-weight: bold;
-}
-
-.trait-bonus-display {
-    display: inline-block;
-    background: linear-gradient(135deg, #4CAF50, #45a049);
-    color: white;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 12px;
-    font-weight: bold;
-    text-transform: capitalize;
-}
-
-.trait-controls {
-    display: flex;
-    gap: 8px;
-}
-
-.trait-control {
-    background: none;
-    border: none;
-    color: #800000;
-    font-size: 14px;
-    padding: 4px 8px;
-    border-radius: 4px;
-    transition: all 0.2s ease;
-    cursor: pointer;
-}
-
-.trait-control:hover {
-    background: rgba(128, 0, 0, 0.1);
-    transform: scale(1.1);
-}
-
-.trait-description {
-    color: #333;
-    font-size: 14px;
-    line-height: 1.4;
-}
-
-.trait-description:empty::before {
-    content: "Aucune description";
-    color: #999;
-    font-style: italic;
-}
-
 /* Style spécial pour le trait de test */
-.trait-test {
-    border: 2px dashed #4CAF50 !important;
-    background: rgba(76, 175, 80, 0.1) !important;
-    position: relative;
-}
-
-.trait-test::before {
-    content: "🧪 TRAIT DE TEST";
-    position: absolute;
-    top: -10px;
-    left: 10px;
-    background: #4CAF50;
-    color: white;
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 10px;
-    font-weight: bold;
-    text-transform: uppercase;
-}
-
-.trait-test .trait-name h4 {
-    color: #4CAF50 !important;
-}
-
- .trait-test .trait-bonus-display {
-     background: linear-gradient(135deg, #4CAF50, #45a049) !important;
- }
-
  /* Styles pour l'onglet Compétences */
  .skills-section {
      background: rgba(255, 255, 255, 0.9);
@@ -1857,166 +1702,8 @@ textarea:focus {
      padding: 20px;
  }
 
- .skills-header {
-     display: flex;
-     justify-content: space-between;
-     align-items: center;
-     margin-bottom: 20px;
-     border-bottom: 2px solid #800000;
-     padding-bottom: 10px;
- }
-
- .skills-header h3 {
-     margin: 0;
-     color: #800000;
-     font-size: 18px;
-     font-weight: bold;
- }
-
- .create-skill-btn {
-     background: linear-gradient(135deg, #9C27B0, #7B1FA2);
-     color: white;
-     border: none;
-     border-radius: 6px;
-     padding: 8px 16px;
-     cursor: pointer;
-     font-size: 14px;
-     font-weight: bold;
-     transition: all 0.2s ease;
-     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
- }
-
- .create-skill-btn:hover {
-     background: linear-gradient(135deg, #7B1FA2, #6A1B9A);
-     transform: translateY(-1px);
-     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
- }
-
  /* Message d'information des compétences */
- .skills-info {
-     background: rgba(156, 39, 176, 0.1);
-     border: 1px solid #9C27B0;
-     border-radius: 6px;
-     padding: 12px;
-     margin-bottom: 20px;
- }
-
- .skills-info p {
-     margin: 0;
-     color: #7B1FA2;
-     font-size: 14px;
-     line-height: 1.4;
- }
-
- .skills-info i {
-     margin-right: 8px;
-     color: #9C27B0;
- }
-
  /* Formulaire de création de compétence */
- .skill-form-container {
-     margin-bottom: 20px;
-     padding: 20px;
-     background: rgba(255, 255, 255, 0.95);
-     border: 2px solid #9C27B0;
-     border-radius: 8px;
-     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
- }
-
- .skill-form h4 {
-     margin: 0 0 15px 0;
-     color: #9C27B0;
-     font-size: 16px;
-     font-weight: bold;
-     text-align: center;
- }
-
- .skill-form-fields {
-     display: grid;
-     grid-template-columns: 1fr 1fr;
-     gap: 15px;
-     margin-bottom: 20px;
- }
-
- .skill-field {
-     display: flex;
-     flex-direction: column;
-     gap: 5px;
- }
-
- .skill-field:nth-child(2) {
-     grid-column: 1 / -1;
- }
-
- .skill-field label {
-     font-weight: bold;
-     color: #333;
-     font-size: 14px;
- }
-
- .skill-field input,
- .skill-field select,
- .skill-field textarea {
-     padding: 8px;
-     border: 1px solid #ddd;
-     border-radius: 4px;
-     font-size: 14px;
-     transition: border-color 0.2s ease;
- }
-
- .skill-field input:focus,
- .skill-field select:focus,
- .skill-field textarea:focus {
-     border-color: #9C27B0;
-     outline: none;
-     box-shadow: 0 0 3px rgba(156, 39, 176, 0.3);
- }
-
- .skill-field textarea {
-     resize: vertical;
-     min-height: 60px;
- }
-
- .skill-form-actions {
-     display: flex;
-     gap: 10px;
-     justify-content: center;
- }
-
- .skill-save-btn,
- .skill-cancel-btn {
-     padding: 8px 16px;
-     border: none;
-     border-radius: 4px;
-     cursor: pointer;
-     font-size: 14px;
-     font-weight: bold;
-     transition: all 0.2s ease;
-     display: flex;
-     align-items: center;
-     gap: 5px;
- }
-
- .skill-save-btn {
-     background: linear-gradient(135deg, #9C27B0, #7B1FA2);
-     color: white;
- }
-
- .skill-save-btn:hover {
-     background: linear-gradient(135deg, #7B1FA2, #6A1B9A);
-     transform: translateY(-1px);
- }
-
- .skill-cancel-btn {
-     background: linear-gradient(135deg, #f44336, #d32f2f);
-     color: white;
- }
-
- .skill-cancel-btn:hover {
-     background: linear-gradient(135deg, #d32f2f, #b71c1c);
-     transform: translateY(-1px);
- }
-
  /* Liste des compétences existantes */
  .skills-list {
      display: flex;
@@ -2024,67 +1711,11 @@ textarea:focus {
      gap: 15px;
  }
 
- .skill {
-     background: rgba(255, 255, 255, 0.8);
-     border: 1px solid #ddd;
-     border-radius: 6px;
-     padding: 15px;
-     transition: all 0.2s ease;
- }
-
- .skill:hover {
-     border-color: #9C27B0;
-     box-shadow: 0 2px 8px rgba(156, 39, 176, 0.1);
- }
-
  .skill-header {
      display: flex;
      justify-content: space-between;
      align-items: flex-start;
      margin-bottom: 10px;
- }
-
- .skill-name {
-     flex: 1;
- }
-
- .skill-name h4 {
-     margin: 0 0 5px 0;
-     color: #9C27B0;
-     font-size: 16px;
-     font-weight: bold;
- }
-
- .skill-mastery-display {
-     display: inline-block;
-     background: linear-gradient(135deg, #9C27B0, #7B1FA2);
-     color: white;
-     padding: 2px 8px;
-     border-radius: 12px;
-     font-size: 12px;
-     font-weight: bold;
-     text-transform: capitalize;
- }
-
- .skill-controls {
-     display: flex;
-     gap: 8px;
- }
-
- .skill-control {
-     background: none;
-     border: none;
-     color: #9C27B0;
-     font-size: 14px;
-     padding: 4px 8px;
-     border-radius: 4px;
-     transition: all 0.2s ease;
-     cursor: pointer;
- }
-
- .skill-control:hover {
-     background: rgba(156, 39, 176, 0.1);
-     transform: scale(1.1);
  }
 
  .skill-description {
@@ -2100,109 +1731,12 @@ textarea:focus {
  }
 
 /* Masquer les traits null ou vides */
-.trait:has(.trait-name h4:empty),
-.trait:has(.trait-name h4:contains("null")),
-.trait:has(.trait-name h4:contains("undefined")) {
-    display: none !important;
-}
-
 /* Alternative plus robuste pour les navigateurs qui ne supportent pas :has() */
-.trait[data-trait-id] .trait-name h4:empty,
-.trait[data-trait-id] .trait-name h4:contains("null"),
-.trait[data-trait-id] .trait-name h4:contains("undefined") {
-    display: none !important;
-}
-
 /* Masquer complètement les traits dont le nom est vide ou null */
-.trait:has(.trait-name h4:empty) {
-    display: none !important;
-}
-
-.trait:has(.trait-name h4:contains("null")) {
-    display: none !important;
-}
-
 /* Masquer les compétences null ou vides */
-.skill:has(.skill-name h4:empty),
-.skill:has(.skill-name h4:contains("null")),
-.skill:has(.skill-name h4:contains("undefined")) {
-    display: none !important;
-}
-
 /* Alternative plus robuste pour les navigateurs qui ne supportent pas :has() */
-.skill[data-skill-id] .skill-name h4:empty,
-.skill[data-skill-id] .skill-name h4:contains("null"),
-.skill[data-skill-id] .skill-name h4:contains("undefined") {
-    display: none !important;
-}
-
 /* Masquer complètement les compétences dont le nom est vide ou null */
-.skill:has(.skill-name h4:empty) {
-    display: none !important;
-}
-
-.skill:has(.skill-name h4:contains("null")) {
-    display: none !important;
-}
-
 /* Boutons de lancer de dé pour les compétences */
-.skill-roll-buttons {
-    display: flex;
-    gap: 10px;
-    margin-top: 15px;
-    justify-content: center;
-}
-
-.skill-roll-btn {
-    padding: 8px 16px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 14px;
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 100px;
-    justify-content: center;
-}
-
-.skill-roll-btn.safe {
-    background: linear-gradient(135deg, #4CAF50, #45a049);
-    color: white;
-    box-shadow: 0 2px 4px rgba(76, 175, 80, 0.3);
-}
-
-.skill-roll-btn.safe:hover {
-    background: linear-gradient(135deg, #45a049, #3d8b40);
-    box-shadow: 0 4px 8px rgba(76, 175, 80, 0.4);
-    transform: translateY(-1px);
-}
-
-.skill-roll-btn.unsafe {
-    background: linear-gradient(135deg, #f44336, #d32f2f);
-    color: white;
-    box-shadow: 0 2px 4px rgba(244, 67, 54, 0.3);
-}
-
-.skill-roll-btn.unsafe:hover {
-    background: linear-gradient(135deg, #d32f2f, #b71c1c);
-    box-shadow: 0 4px 8px rgba(244, 67, 54, 0.4);
-    transform: translateY(-1px);
-}
-
-.skill-roll-btn:active {
-    transform: translateY(0);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-.skill-roll-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-    transform: none;
-}
-
 /* Styles pour les résultats de jets de dé des compétences dans le chat */
 .skill-roll-result {
     background: linear-gradient(135deg, #f8f9fa, #e9ecef);
@@ -2593,15 +2127,16 @@ textarea:focus {
 /* Conteneur mesuré par les @container plus bas : c'est la place réelle dans la fiche, pas la fenêtre du navigateur */
 .vh-caracs { container: caracs / inline-size; }
 .vh-caracs .stats-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0; }
-.vh-carac { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "tete" "rang" "boutons"; align-content: start; gap: 8px; padding: 8px; border: 1px solid #800000; border-radius: 6px; text-align: left; }
-.vh-carac-tete { grid-area: tete; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vh-carac { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tete bonus" "boutons boutons"; align-content: start; gap: 8px; padding: 8px; border: 1px solid #800000; border-radius: 6px; text-align: left; }
+.vh-carac-tete { grid-row: 1; grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .vh-carac .stat-icon { flex: 0 0 34px; width: 34px; height: 34px; margin: 0; border: none; object-fit: contain; }
 .vh-carac-noms { flex: 1; min-width: 0; }
 .vh-carac label.rollable { display: block; margin: 0; padding: 0; color: #800000; font-size: 15px; font-weight: bold; line-height: 1.2; }
 .heros-sheet .vh-carac .read-mode { min-width: 0; margin: 0; padding: 0; background: none; border: none; color: #333; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: left; }
-.heros-sheet .vh-carac select { width: 100%; height: 24px; padding: 0 4px; background: white; border: 1px solid #800000; border-radius: 4px; color: #333; font-size: 12px; }
-.vh-carac-rang { grid-area: rang; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.vh-rang-num { color: #4a4740; font-size: 12px; white-space: nowrap; }
+.heros-sheet .vh-carac select { flex: 0 1 130px; width: auto; min-width: 0; height: 24px; padding: 0 4px; background: white; border: 1px solid #800000; border-radius: 4px; color: #333; font-size: 12px; }
+/* Nom du rang, puis un point plein par rang atteint */
+.vh-carac-rang { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.vh-carac .vh-bonus { grid-area: bonus; align-self: start; }
 .vh-points { display: flex; gap: 2px; }
 .vh-points b { width: 8px; height: 8px; border: 1.5px solid #800000; border-radius: 50%; box-sizing: border-box; }
 .vh-points b.plein { background: #800000; }
@@ -2627,14 +2162,16 @@ textarea:focus {
 .heros-sheet .vh-editer .toggle-edit-mode i { margin: 0; font-size: 12px; }
 
 /* Fiche resserrée : les cartes passent les unes sous les autres, chacune sur une ligne */
-@container caracs (max-width: 800px) {
+@container caracs (max-width: 1100px) {
+    .vh-carac-tete { grid-column: 1; }
+    .vh-carac .vh-bonus { align-self: center; }
     .vh-caracs .stats-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-    .vh-carac { grid-template-columns: minmax(0, 1fr) auto 260px; grid-template-areas: "tete rang boutons"; align-items: center; align-content: center; gap: 12px; padding: 6px 8px; }
+    .vh-carac { grid-template-columns: minmax(0, 1fr) auto 260px; grid-template-areas: "tete bonus boutons"; align-items: center; align-content: center; gap: 12px; padding: 6px 8px; }
     .vh-carac .roll-buttons { flex-direction: row; }
 }
 /* Fiche très étroite : les boutons passent sous le nom et le rang */
 @container caracs (max-width: 570px) {
-    .vh-carac { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tete rang" "boutons boutons"; gap: 6px; }
+    .vh-carac { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tete bonus" "boutons boutons"; gap: 6px; }
 }
 
 /* ---------- Équipement (voir module/equipement.js) ---------- */
@@ -2667,29 +2204,50 @@ textarea:focus {
 .vh-effet { color: #333; }
 .vh-objet-description { margin-top: 3px; color: #4a4740; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
 .vh-attaque { display: grid; gap: 4px; width: 140px; }
-.heros-sheet .vh-attaque .roll-weapon-btn { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 26px; min-height: 0; margin: 0; padding: 0 8px; border: none; border-radius: 4px; box-shadow: none; color: white; font-size: 13px; font-weight: 600; line-height: 26px; white-space: nowrap; }
-.heros-sheet .vh-attaque .roll-weapon-btn.safe { background: #2f7d36; }
-.heros-sheet .vh-attaque .roll-weapon-btn.unsafe { background: #c0281d; }
-.heros-sheet .vh-attaque .roll-weapon-btn:hover { transform: none; filter: brightness(1.15); }
-.heros-sheet .vh-attaque .roll-weapon-btn i { margin: 0; font-size: 12px; }
+.heros-sheet .vh-attaque button { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 26px; min-height: 0; margin: 0; padding: 0 8px; border: none; border-radius: 4px; box-shadow: none; color: white; font-size: 13px; font-weight: 600; line-height: 26px; white-space: nowrap; }
+.heros-sheet .vh-attaque button.safe { background: #2f7d36; }
+.heros-sheet .vh-attaque button.unsafe { background: #c0281d; }
+.heros-sheet .vh-attaque button:hover { transform: none; filter: brightness(1.15); }
+.heros-sheet .vh-attaque button i { margin: 0; font-size: 12px; }
 .vh-attaque span:last-child { font-weight: 400; }
 .vh-objet-actions { grid-column: -2 / -1; grid-row: 1; justify-self: end; display: flex; gap: 2px; }
 .vh-equipement .traits-header { margin-bottom: 10px; padding-bottom: 6px; border-bottom-width: 1px; }
-.heros-sheet #objet-ajouter { width: auto; height: 28px; min-height: 0; margin: 0; padding: 0 10px; background: #800000; border: none; border-radius: 4px; box-shadow: none; color: white; font-size: 13px; font-weight: 600; line-height: 28px; white-space: nowrap; }
-.heros-sheet #objet-ajouter:hover { background: #9c1c1c; transform: none; }
+.heros-sheet .vh-ajouter { width: auto; height: 28px; min-height: 0; margin: 0; padding: 0 10px; background: #800000; border: none; border-radius: 4px; box-shadow: none; color: white; font-size: 13px; font-weight: 600; line-height: 28px; white-space: nowrap; }
+.heros-sheet .vh-ajouter:hover { background: #9c1c1c; transform: none; }
 .heros-sheet .vh-objet-actions button { width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; background: none; border: none; box-shadow: none; color: #800000; font-size: 13px; line-height: 26px; cursor: pointer; }
 .heros-sheet .vh-objet-actions button i { margin: 0; }
-.vh-objet-aide { margin: -8px 0 14px; color: #4a4740; font-size: 13px; text-align: center; }
+.vh-objet-aide { margin: 0 0 10px; color: #4a4740; font-size: 13px; text-align: center; }
+/* Traits et compétences : mêmes lignes, sans les icônes de gauche */
+.vh-objet.vh-simple { grid-template-columns: minmax(0, 1fr) auto auto; }
+.vh-objet-titre .vh-effet { color: #333; font-size: 13px; }
+/* Formulaires des trois onglets */
+.vh-equipement .trait-form-container { margin-bottom: 10px; padding: 10px; background: rgba(255, 255, 255, 0.75); border: 1px solid #800000; border-radius: 6px; box-shadow: none; }
+.vh-equipement .trait-form h4 { margin: 0 0 8px; color: #800000; font-size: 15px; text-align: left; }
+.vh-equipement .trait-form-fields { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 10px; margin-bottom: 10px; }
+.vh-equipement .trait-field { gap: 2px; min-width: 0; text-align: left; }
+.vh-equipement .trait-field:nth-child(2) { grid-column: auto; }
+.vh-equipement .trait-field.large { grid-column: 1 / -1; }
+.vh-equipement .trait-field label { color: #4a4740; font-size: 12px; text-align: left; }
+.heros-sheet .vh-equipement .trait-field :is(input, select, textarea) { width: 100%; margin: 0; padding: 4px 8px; background: rgba(255, 255, 255, 0.9); border: 1px solid #8d877a; border-radius: 4px; color: #222; font-family: inherit; font-size: 13px; }
+.heros-sheet .vh-equipement .trait-field :is(input, select) { height: 28px; }
+.heros-sheet .vh-equipement .trait-field textarea { min-height: 44px; }
+.heros-sheet .vh-equipement .trait-field :is(input, select, textarea):focus { border-color: #800000; box-shadow: none; outline: 1px solid #800000; }
+.vh-equipement .trait-form-actions { justify-content: flex-end; gap: 6px; }
+.heros-sheet .vh-equipement .trait-form-actions button { width: auto; height: 28px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid #800000; border-radius: 4px; box-shadow: none; font-size: 13px; font-weight: 600; line-height: 26px; }
+.heros-sheet .vh-equipement .trait-form-actions .trait-save-btn { background: #800000; color: white; }
+.heros-sheet .vh-equipement .trait-form-actions .trait-cancel-btn { background: transparent; color: #800000; }
+.heros-sheet .vh-equipement .trait-form-actions button:hover { transform: none; filter: brightness(1.15); }
 .vh-total-armures { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; color: #2b2b2b; font-size: 13px; }
 .vh-total-armures strong { color: #800000; }
 .vh-objet-vide { margin: 8px 0; color: #4a4740; text-align: center; }
 /* Fiche resserrée : les attaques passent sous l'objet, côte à côte */
 @container equipement (max-width: 560px) {
     .vh-objet { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+    .vh-objet.vh-simple { grid-template-columns: minmax(0, 1fr) auto; }
     .vh-attaque { grid-column: 1 / -1; grid-row: 2; grid-template-columns: 1fr 1fr; width: auto; }
 }
 @container equipement (max-width: 330px) {
     .vh-objet { grid-template-columns: minmax(0, 1fr) auto; }
-    .vh-objet-corps { grid-column: 1 / -1; grid-row: 2; }
-    .vh-attaque { grid-row: 3; }
+    .vh-objet:not(.vh-simple) .vh-objet-corps { grid-column: 1 / -1; grid-row: 2; }
+    .vh-objet:not(.vh-simple) .vh-attaque { grid-row: 3; }
 }

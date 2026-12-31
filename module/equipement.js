@@ -3,6 +3,7 @@
  *
  * Tous les objets d'un héros sont dans system.equipement, rangés par identifiant :
  *   { nom, type, qualite: "0" à "5", bonus, cible, description, droite, gauche, porte }
+ * La qualité ne concerne que les armes et les boucliers (voir aQualite).
  *
  * droite / gauche / porte disent où est l'objet. Un objet n'a d'effet que s'il est tenu ou porté :
  *  - arme en main      elle peut attaquer (qualité = dé, bonus = attaque)
@@ -23,13 +24,15 @@
 
 /* ---------------------------- Réglages ---------------------------- */
 
+// de : ce que la qualité ajoute à l'attaque (arme) ou au blocage (bouclier).
+// Des dés ("2d4"), un nombre fixe ("-6"), ou "" si elle ne change rien.
 const QUALITES = [
-    { nom: "Brisé",        de: "1d4" },
-    { nom: "Commun",       de: "1d6" },
-    { nom: "De qualité",   de: "1d8" },
-    { nom: "Rare",         de: "1d10" },
-    { nom: "Exceptionnel", de: "1d12" },
-    { nom: "Légendaire",   de: "1d20" }
+    { nom: "Brisé",        de: "-6" },
+    { nom: "Commun",       de: "" },
+    { nom: "De qualité",   de: "1d4" },
+    { nom: "Rare",         de: "2d4" },
+    { nom: "Exceptionnel", de: "3d4" },
+    { nom: "Légendaire",   de: "4d4" }
 ];
 
 const MAINS = ["droite", "gauche"];
@@ -61,11 +64,13 @@ const PLACES = {
 
 // defaut : où va le bonus quand « Bonus sur » n'est pas choisi. aide : texte sous le formulaire.
 const FAMILLES = {
-    arme:     { defaut: "Attaque avec cette arme", aide: "Le bonus s'applique quand l'arme est en main. La qualité donne le dé d'attaque." },
-    bouclier: { defaut: "Blocage et boucliers", aide: "Le bonus s'applique quand le bouclier est en main. La qualité donne le dé de blocage." },
-    armure:   { defaut: "Boucliers", aide: "Le bonus s'applique quand l'armure est portée. Plusieurs armures se cumulent : plus de boucliers, mais plus de malus. La qualité est indicative." },
-    objet:    { defaut: "Aucun", aide: "Le bonus s'applique quand l'objet est tenu ou porté. La qualité est indicative." }
+    arme:     { defaut: "Attaque", aide: "Le bonus s'applique quand l'arme est en main. La qualité modifie l'attaque : -6 si elle est brisée, rien si elle est commune, puis +1d4 par niveau." },
+    bouclier: { defaut: "Blocage et boucliers", aide: "Le bonus s'applique quand le bouclier est en main. La qualité modifie le blocage : -6 s'il est brisé, rien s'il est commun, puis +1d4 par niveau." },
+    armure:   { defaut: "Boucliers", aide: "Le bonus s'applique quand l'armure est portée. Plusieurs armures se cumulent : plus de boucliers, mais plus de malus." },
+    objet:    { defaut: "Aucun", aide: "Le bonus s'applique quand l'objet est tenu ou porté." }
 };
+/** Types dont la qualité compte : les armes (attaque) et les boucliers (blocage). */
+const aQualite = cle => Boolean(TYPES[cle].stat) || cle === "shield";
 const getFamille = cle => FAMILLES[TYPES[cle].stat ? "arme" : cle === "shield" ? "bouclier" : TYPES[cle].armure ? "armure" : "objet"];
 
 /* ------------------------------ Lecture ------------------------------ */
@@ -88,7 +93,7 @@ function anciensObjets(actor) {
         if (vide) continue;
         const type = TYPES[arme.type] ? arme.type : "strength";
         objets[`ancien_${emplacement}`] = {
-            nom: arme.name || TYPES[type].nom, type, qualite: String(arme.rank ?? "0"), bonus: nombre(arme.bonus),
+            nom: arme.name || TYPES[type].nom, type, qualite: String(arme.rank ?? "1"), bonus: nombre(arme.bonus),
             cible: "", description: arme.description ?? "", [main]: true
         };
     }
@@ -147,7 +152,10 @@ export function bonusObjets(actor, cible) {
         .reduce((total, o) => total + nombre(o.bonus), 0);
 }
 
-export const getDeQualite = qualite => QUALITES[nombre(qualite)]?.de ?? "1d4";
+/** Ce que la qualité ajoute au jet : "2d4", "-6" ou "" (voir QUALITES). */
+export const getDeQualite = qualite => QUALITES[nombre(qualite)]?.de ?? "";
+/** Le même, avec son signe, pour l'affichage : "+2d4", "-6" ou "". */
+const texteQualite = qualite => getDeQualite(qualite).replace(/^(?=\d)/, "+");
 
 /** Une arme prête à attaquer, ou null si elle n'est pas en main. */
 export function getArme(actor, id) {
@@ -156,12 +164,13 @@ export function getArme(actor, id) {
     return stat && enMain(o) ? { ...o, bonus: bonusPropre(o), stat, de: getDeQualite(o.qualite) } : null;
 }
 
-/** Plages d'attaque d'une arme : caractéristique + dé de qualité + bonus. */
+/** Plages d'attaque d'une arme : caractéristique + qualité + bonus, jamais sous 1. */
 function plages(actor, o) {
     const { rang, bonus } = voidHorizonFiche.getCaracteristique(actor, TYPES[o.type].stat);
     const fixe = nombre(bonus) + bonusPropre(o);
-    const faces = nombre(getDeQualite(o.qualite).split("d")[1]);
-    const plage = (min, max) => `${Math.max(1, min + 1 + fixe)}-${Math.max(1, max + faces + fixe)}`;
+    // "2d4" → nb = 2, faces = 4 (de 2 à 8). "-6" → nb = -6, faces = 1 (toujours -6). "" → 0
+    const [nb, faces = 1] = getDeQualite(o.qualite).split("d").map(nombre);
+    const plage = (min, max) => `${Math.max(1, min + nb + fixe)}-${Math.max(1, max + nb * faces + fixe)}`;
     return { safe: plage(rang + 1, 4 * (rang + 1)), unsafe: plage(1, 8 + 4 * rang) };
 }
 
@@ -193,8 +202,8 @@ function pourAffichage(actor) {
         else if (bonus && o.type === "shield") effets.push(`${signe(bonus)} au blocage et aux boucliers`);
         return {
             ...o, actif: actif(o), typeNom: type.nom,
-            qualiteNom: QUALITES[nombre(o.qualite)]?.nom, qualite: nombre(o.qualite),
-            de: type.stat || o.type === "shield" ? getDeQualite(o.qualite) : "",
+            qualiteNom: aQualite(o.type) ? QUALITES[nombre(o.qualite)]?.nom : "",
+            qualite: nombre(o.qualite), de: texteQualite(o.qualite),
             effets, attaque: type.stat && enMain(o) ? plages(actor, o) : null,
             places: Object.entries(PLACES).map(([cle, place]) => ({
                 cle, icone: place.icone, on: Boolean(o[cle]), possible: type.lieux.includes(cle),
@@ -208,7 +217,7 @@ Hooks.once("init", () => {
     Handlebars.registerHelper("getObjets", pourAffichage);
     Handlebars.registerHelper("getTotalArmures", totalArmures);
     Handlebars.registerHelper("aBouclier", actor => getBoucliers(actor).length > 0);
-    Handlebars.registerHelper("getQualites", () => QUALITES.map((q, i) => ({ ...q, cle: i })));
+    Handlebars.registerHelper("getQualites", () => QUALITES.map((q, i) => ({ nom: q.nom, de: texteQualite(i), cle: i })));
     Handlebars.registerHelper("getTypesObjet", () => {
         const groupes = {};
         for (const [cle, { nom, groupe }] of Object.entries(TYPES)) (groupes[groupe] ??= []).push({ cle, nom });
@@ -253,6 +262,7 @@ export async function enregistrerObjet(actor, donnees, id = null) {
     const objet = { droite: false, gauche: false, porte: false, ...(objets[id] ?? {}), ...donnees };
     // Le type a pu changer : on libère les places devenues impossibles
     for (const lieu of Object.keys(PLACES)) if (!TYPES[objet.type].lieux.includes(lieu)) objet[lieu] = false;
+    if (!aQualite(objet.type)) objet.qualite = "1"; // sans effet : on remet Commun
     objets[id ?? `objet_${foundry.utils.randomID()}`] = objet;
     await enregistrer(actor, objets);
 }
@@ -269,6 +279,7 @@ export function activerListeners(fiche, html) {
 
     const adapter = () => {
         const { defaut, aide } = getFamille(champ("type").val());
+        champ("qualite").closest(".trait-field").toggle(aQualite(champ("type").val()));
         champ("cible").find('option[value=""]').text(defaut);
         champ("aide").text(aide);
     };

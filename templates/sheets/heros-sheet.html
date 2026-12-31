@@ -71,19 +71,18 @@
                                             <img src="systems/voidHorizon/assets/icons/{{cle}}.png" class="stat-icon" alt="">
                                             <div class="vh-carac-noms">
                                                 <label class="rollable" data-stat="{{cle}}">{{nom}}</label>
-                                                <div class="read-mode">{{rangNom}}</div>
-                                                <select name="system.{{cle}}.value" class="edit-mode">
-                                                    {{#each options}}
-                                                    <option value="{{de}}" {{#if choisi}}selected{{/if}}>{{rang}}. {{nom}}</option>
-                                                    {{/each}}
-                                                </select>
+                                                <div class="vh-carac-rang">
+                                                    <div class="read-mode">{{rangNom}}</div>
+                                                    <select name="system.{{cle}}.value" class="edit-mode">
+                                                        {{#each options}}
+                                                        <option value="{{de}}" {{#if choisi}}selected{{/if}}>{{nom}}</option>
+                                                        {{/each}}
+                                                    </select>
+                                                    <span class="vh-points">{{#each options}}<b class="{{#if atteint}}plein{{/if}}"></b>{{/each}}</span>
+                                                </div>
                                             </div>
                                         </div>
-                                        <div class="vh-carac-rang">
-                                            <span class="vh-rang-num">Rang {{rang}}</span>
-                                            <span class="vh-points">{{#each options}}<b class="{{#if atteint}}plein{{/if}}"></b>{{/each}}</span>
-                                            <span class="vh-bonus {{sens}}" data-tooltip="{{detail}}">{{bonus}}</span>
-                                        </div>
+                                        <span class="vh-bonus {{sens}}" data-tooltip="{{detail}}">{{bonus}}</span>
                                         <div class="roll-buttons">
                                             <button type="button" class="roll-dice-btn safe" data-stat="{{cle}}" data-unsafe="false"
                                                 title="{{nom}}, mode Prudent ({{de}})">
@@ -128,8 +127,8 @@
                                     <div class="vh-equipement">
                                         <div class="traits-header">
                                             <h3>Équipement</h3>
-                                            <button type="button" class="create-trait-btn" id="objet-ajouter">
-                                                <i class="fas fa-plus"></i> Ajouter un objet
+                                            <button type="button" class="vh-ajouter" id="objet-ajouter">
+                                                <i class="fas fa-plus"></i> Ajouter
                                             </button>
                                         </div>
 
@@ -140,10 +139,6 @@
                                                     <div class="trait-field">
                                                         <label>Nom:</label>
                                                         <input type="text" id="objet-nom" placeholder="Nom de l'objet" data-no-save="true" />
-                                                    </div>
-                                                    <div class="trait-field">
-                                                        <label>Description:</label>
-                                                        <textarea id="objet-description" placeholder="Description de l'objet" rows="2" data-no-save="true"></textarea>
                                                     </div>
                                                     <div class="trait-field">
                                                         <label>Type:</label>
@@ -159,7 +154,7 @@
                                                         <label>Qualité:</label>
                                                         <select id="objet-qualite" data-no-save="true">
                                                             {{#each (getQualites)}}
-                                                            <option value="{{cle}}">{{nom}} ({{de}})</option>
+                                                            <option value="{{cle}}">{{nom}}{{#if de}} ({{de}}){{/if}}</option>
                                                             {{/each}}
                                                         </select>
                                                     </div>
@@ -185,6 +180,10 @@
                                                             <option value="bonusBlocage">Blocage</option>
                                                             <option value="bonusParade">Parade</option>
                                                         </select>
+                                                    </div>
+                                                    <div class="trait-field large">
+                                                        <label>Description:</label>
+                                                        <textarea id="objet-description" placeholder="Description de l'objet" rows="2" data-no-save="true"></textarea>
                                                     </div>
                                                 </div>
                                                 <p class="vh-objet-aide" id="objet-aide"></p>
@@ -212,7 +211,7 @@
                                             <div class="vh-objet-corps">
                                                 <div class="vh-objet-titre"><strong>{{nom}}</strong> <span>{{typeNom}}</span></div>
                                                 <div class="vh-objet-infos">
-                                                    <span class="vh-qualite q{{qualite}}">{{qualiteNom}}{{#if de}} ({{de}}){{/if}}</span>
+                                                    {{#if qualiteNom}}<span class="vh-qualite q{{qualite}}">{{qualiteNom}}{{#if de}} ({{de}}){{/if}}</span>{{/if}}
                                                     {{#each effets}}<span class="vh-effet">{{this}}</span>{{/each}}
                                                 </div>
                                                 {{#if description}}<div class="vh-objet-description">{{description}}</div>{{/if}}
@@ -241,19 +240,12 @@
 
                             <!-- Contenu de l'onglet Traits -->
                             <div class="tab-content" data-tab="traits">
-                                <div class="traits-section">
+                                <div class="vh-equipement">
                                     <div class="traits-header">
-                                        <h3>Traits du personnage</h3>
-                                        <button type="button" class="create-trait-btn" id="create-trait-btn">
-                                            <i class="fas fa-plus"></i> Ajouter un trait
+                                        <h3>Traits</h3>
+                                        <button type="button" class="vh-ajouter" id="create-trait-btn">
+                                            <i class="fas fa-plus"></i> Ajouter
                                         </button>
-                                    </div>
-
-                                    <!-- Message d'information -->
-                                    <div class="traits-info">
-                                        <p><i class="fas fa-info-circle"></i> Les traits confèrent des bonus aux
-                                            caractéristiques de votre personnage. Cliquez sur "Ajouter un trait" pour
-                                            commencer.</p>
                                     </div>
 
                                     <!-- Formulaire de création de trait (caché par défaut) -->
@@ -262,15 +254,9 @@
                                             <h4>Nouveau trait</h4>
                                             <div class="trait-form-fields">
                                                 <div class="trait-field">
-                                                    <label>Nom du trait:</label>
+                                                    <label>Nom:</label>
                                                     <input type="text" id="trait-name-input" placeholder="Nom du trait"
                                                         data-no-save="true" />
-                                                </div>
-                                                <div class="trait-field">
-                                                    <label>Description:</label>
-                                                    <textarea id="trait-description-input"
-                                                        placeholder="Description du trait" rows="3"
-                                                        data-no-save="true"></textarea>
                                                 </div>
                                                 <div class="trait-field">
                                                     <label>Bonus sur:</label>
@@ -292,9 +278,15 @@
                                                     </select>
                                                 </div>
                                                 <div class="trait-field">
-                                                    <label>Valeur du bonus:</label>
+                                                    <label>Bonus:</label>
                                                     <input type="number" id="trait-bonus-value" placeholder="+0" min="0"
                                                         max="10" data-no-save="true" />
+                                                </div>
+                                                <div class="trait-field large">
+                                                    <label>Description:</label>
+                                                    <textarea id="trait-description-input"
+                                                        placeholder="Description du trait" rows="2"
+                                                        data-no-save="true"></textarea>
                                                 </div>
                                             </div>
                                             <div class="trait-form-actions">
@@ -308,75 +300,47 @@
                                         </div>
                                     </div>
 
-                                    <!-- Liste des traits existants -->
-                                    <div class="traits-list" id="traits-list">
-                                        {{#each actor.system.traits as |trait traitId|}}
-                                        <div class="trait" data-trait-id="{{traitId}}">
-                                            <div class="trait-header">
-                                                <div class="trait-name">
-                                                    <h4>{{trait.name}}</h4>
-                                                    <span class="trait-bonus-display">
-                                                        {{#if trait.bonusValue}}+{{/if}}{{trait.bonusValue}}
-                                                        {{getNomBonus trait.bonusTarget}}
-                                                    </span>
-                                                </div>
-                                                <div class="trait-controls">
-                                                    <button type="button" class="trait-control trait-edit"
-                                                        title="Modifier" data-trait-id="{{traitId}}">
-                                                        <i class="fas fa-edit"></i>
-                                                    </button>
-                                                    <button type="button" class="trait-control trait-delete"
-                                                        title="Supprimer" data-trait-id="{{traitId}}">
-                                                        <i class="fas fa-trash"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <div class="trait-description">
-                                                {{trait.description}}
-                                            </div>
+                                    {{#each (getTraits actor)}}
+                                    <div class="vh-objet vh-simple actif">
+                                        <div class="vh-objet-corps">
+                                            <div class="vh-objet-titre"><strong>{{nom}}</strong> {{#if effet}}<span class="vh-effet">{{effet}}</span>{{/if}}</div>
+                                            {{#if description}}<div class="vh-objet-description">{{description}}</div>{{/if}}
                                         </div>
-                                        {{/each}}
+                                        <div class="vh-objet-actions">
+                                            <button type="button" class="trait-edit" data-trait-id="{{id}}" title="Modifier" aria-label="Modifier"><i class="fas fa-edit"></i></button>
+                                            <button type="button" class="trait-delete" data-trait-id="{{id}}" title="Supprimer" aria-label="Supprimer"><i class="fas fa-trash"></i></button>
+                                        </div>
                                     </div>
+                                    {{else}}
+                                    <p class="vh-objet-vide">Aucun trait.</p>
+                                    {{/each}}
                                 </div>
                             </div>
 
                             <!-- Contenu de l'onglet Compétences -->
                             <div class="tab-content" data-tab="skills">
-                                <div class="skills-section">
-                                    <div class="skills-header">
-                                        <h3>Compétences du personnage</h3>
-                                        <button type="button" class="create-skill-btn" id="create-skill-btn">
-                                            <i class="fas fa-plus"></i> Ajouter une compétence
+                                <div class="vh-equipement">
+                                    <div class="traits-header">
+                                        <h3>Compétences</h3>
+                                        <button type="button" class="vh-ajouter" id="create-skill-btn">
+                                            <i class="fas fa-plus"></i> Ajouter
                                         </button>
                                     </div>
 
-                                    <!-- Message d'information -->
-                                    <div class="skills-info">
-                                        <p><i class="fas fa-info-circle"></i> Les compétences représentent les domaines
-                                            d'expertise de votre personnage. Cliquez sur "Ajouter une compétence" pour
-                                            commencer.</p>
-                                    </div>
-
                                     <!-- Formulaire de création de compétence (caché par défaut) -->
-                                    <div class="skill-form-container" id="skill-form-container" style="display: none;">
-                                        <div class="skill-form">
+                                    <div class="trait-form-container" id="skill-form-container" style="display: none;">
+                                        <div class="trait-form">
                                             <h4>Nouvelle compétence</h4>
-                                            <div class="skill-form-fields">
-                                                <div class="skill-field">
-                                                    <label>Nom de la compétence:</label>
+                                            <div class="trait-form-fields">
+                                                <div class="trait-field">
+                                                    <label>Nom:</label>
                                                     <input type="text" id="skill-name-input"
                                                         placeholder="Nom de la compétence" data-no-save="true" />
                                                 </div>
-                                                <div class="skill-field">
-                                                    <label>Description:</label>
-                                                    <textarea id="skill-description-input"
-                                                        placeholder="Description de la compétence" rows="3"
-                                                        data-no-save="true"></textarea>
-                                                </div>
-                                                <div class="skill-field">
-                                                    <label>Caractéristique associée:</label>
+                                                <div class="trait-field">
+                                                    <label>Caractéristique:</label>
                                                     <select id="skill-characteristic-input" data-no-save="true">
-                                                        <option value="">Sélectionner une caractéristique</option>
+                                                        <option value="">Choisir</option>
                                                         <option value="martialite">Martialité</option>
                                                         <option value="pimpance">Pimpance</option>
                                                         <option value="acuite">Acuité</option>
@@ -384,92 +348,68 @@
                                                         <option value="agilite">Agilité</option>
                                                     </select>
                                                 </div>
-                                                <div class="skill-field">
-                                                    <label>Niveau de maîtrise:</label>
+                                                <div class="trait-field">
+                                                    <label>Maîtrise:</label>
                                                     <select id="skill-mastery-input" data-no-save="true">
                                                         <option value="2d4">Novice (2d4)</option>
                                                         <option value="3d4">Compagnon (3d4)</option>
                                                         <option value="4d4">Maître (4d4)</option>
                                                     </select>
                                                 </div>
-                                                <div class="skill-field">
-                                                    <label>Bonus d'énergie (facultatif) :</label>
+                                                <div class="trait-field">
+                                                    <label>Bonus d'énergie:</label>
                                                     <input type="number" id="skill-mana-input" placeholder="+0" min="0"
                                                         max="10" data-no-save="true" />
                                                 </div>
-                                                <div class="skill-field">
-                                                    <label>Bonus de mouvement, en cases (facultatif) :</label>
+                                                <div class="trait-field">
+                                                    <label>Bonus de cases:</label>
                                                     <input type="number" id="skill-mouvement-input" placeholder="+0" min="0"
                                                         max="10" data-no-save="true" />
                                                 </div>
+                                                <div class="trait-field large">
+                                                    <label>Description:</label>
+                                                    <textarea id="skill-description-input"
+                                                        placeholder="Description de la compétence" rows="2"
+                                                        data-no-save="true"></textarea>
+                                                </div>
                                             </div>
-                                            <div class="skill-form-actions">
-                                                <button type="button" class="skill-save-btn" id="skill-save-btn">
+                                            <div class="trait-form-actions">
+                                                <button type="button" class="trait-save-btn" id="skill-save-btn">
                                                     <i class="fas fa-save"></i> Sauvegarder
                                                 </button>
-                                                <button type="button" class="skill-cancel-btn" id="skill-cancel-btn">
+                                                <button type="button" class="trait-cancel-btn" id="skill-cancel-btn">
                                                     <i class="fas fa-times"></i> Annuler
                                                 </button>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <!-- Liste des compétences existantes -->
-                                    <div class="skills-list" id="skills-list">
-                                        {{#each actor.system.skills as |skill skillId|}}
-                                        {{#if (and skill (ne skill null))}}
-                                        <div class="skill" data-skill-id="{{skillId}}">
-                                            <div class="skill-header">
-                                                <div class="skill-name">
-                                                    <h4>{{skill.name}}</h4>
-                                                    <span class="skill-mastery-display">
-                                                        {{skill.mastery}} ({{#if (eq skill.mastery "2d4")}}Novice{{else
-                                                        if (eq skill.mastery "3d4")}}Compagnon{{else if (eq
-                                                        skill.mastery "4d4")}}Maître{{else}}{{skill.mastery}}{{/if}})
-                                                    </span>
-                                                    {{#if skill.manaBonus}}
-                                                    <span class="skill-mastery-display">+{{skill.manaBonus}} énergie</span>
-                                                    {{/if}}
-                                                    {{#if skill.mouvementBonus}}
-                                                    <span class="skill-mastery-display">+{{skill.mouvementBonus}} mouvement</span>
-                                                    {{/if}}
-                                                </div>
-                                                <div class="skill-controls">
-                                                    <button type="button" class="skill-control skill-edit"
-                                                        title="Modifier" data-skill-id="{{skillId}}">
-                                                        <i class="fas fa-edit"></i>
-                                                    </button>
-                                                    <button type="button" class="skill-control skill-delete"
-                                                        title="Supprimer" data-skill-id="{{skillId}}">
-                                                        <i class="fas fa-trash"></i>
-                                                    </button>
-                                                </div>
+                                    {{#each (getCompetences actor)}}
+                                    <div class="vh-objet vh-simple actif">
+                                        <div class="vh-objet-corps">
+                                            <div class="vh-objet-titre"><strong>{{nom}}</strong> <span>{{caracteristique}}</span></div>
+                                            <div class="vh-objet-infos">
+                                                <span class="vh-qualite">{{maitrise}}</span>
+                                                {{#each effets}}<span class="vh-effet">{{this}}</span>{{/each}}
                                             </div>
-                                            <div class="skill-description">
-                                                {{skill.description}}
-                                            </div>
-
-                                            <!-- Boutons de lancer de dé pour la compétence -->
-                                            <div class="skill-roll-buttons">
-                                                <button type="button" class="skill-roll-btn safe"
-                                                    data-skill-id="{{skillId}}"
-                                                    data-characteristic="{{skill.characteristic}}"
-                                                    data-mastery="{{skill.mastery}}" data-unsafe="false"
-                                                    title="Lancer {{skill.name}} (mode Prudent : {{getNomBonus skill.characteristic}} + bonus + {{skill.mastery}})">
-                                                    <i class="fas fa-shield-alt"></i> Prudent
-                                                </button>
-                                                <button type="button" class="skill-roll-btn unsafe"
-                                                    data-skill-id="{{skillId}}"
-                                                    data-characteristic="{{skill.characteristic}}"
-                                                    data-mastery="{{skill.mastery}}" data-unsafe="true"
-                                                    title="Lancer {{skill.name}} (mode Risqué : {{getNomBonus skill.characteristic}} + bonus + {{skill.mastery}})">
-                                                    <i class="fas fa-skull-crossbones"></i> Risqué
-                                                </button>
-                                            </div>
+                                            {{#if description}}<div class="vh-objet-description">{{description}}</div>{{/if}}
                                         </div>
-                                        {{/if}}
-                                        {{/each}}
+                                        <div class="vh-attaque">
+                                            <button type="button" class="skill-roll-btn safe" data-skill-id="{{id}}" data-characteristic="{{cle}}" data-mastery="{{de}}" data-unsafe="false" title="Lancer en mode Prudent">
+                                                <i class="fas fa-shield-alt"></i><span>Prudent</span><span>{{safe}}</span>
+                                            </button>
+                                            <button type="button" class="skill-roll-btn unsafe" data-skill-id="{{id}}" data-characteristic="{{cle}}" data-mastery="{{de}}" data-unsafe="true" title="Lancer en mode Risqué">
+                                                <i class="fas fa-skull-crossbones"></i><span>Risqué</span><span>{{unsafe}}</span>
+                                            </button>
+                                        </div>
+                                        <div class="vh-objet-actions">
+                                            <button type="button" class="skill-edit" data-skill-id="{{id}}" title="Modifier" aria-label="Modifier"><i class="fas fa-edit"></i></button>
+                                            <button type="button" class="skill-delete" data-skill-id="{{id}}" title="Supprimer" aria-label="Supprimer"><i class="fas fa-trash"></i></button>
+                                        </div>
                                     </div>
+                                    {{else}}
+                                    <p class="vh-objet-vide">Aucune compétence.</p>
+                                    {{/each}}
                                 </div>
                             </div>
                         </div>
@@ -572,7 +512,7 @@ Total: {{getTotalResistance actor}}">
                                         </button>
                                         {{#if (aBouclier actor)}}
                                         <button type="button" class="resistance-roll-btn block" data-action="block"
-                                            title="Lancer un dé de blocage (jet de Martialité risqué + bonus de blocage + jet de qualité du bouclier + bonus du bouclier + Résistance)">
+                                            title="Lancer un dé de blocage (jet de Martialité risqué + bonus de blocage + qualité du bouclier + bonus du bouclier + Résistance)">
                                             <i class="fas fa-shield-alt"></i> Blocage
                                         </button>
                                         {{/if}}

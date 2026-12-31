@@ -97,6 +97,34 @@ function getCaracteristique(actor, cle) {
     };
 }
 
+/** Traits affichés sur la fiche. Un trait supprimé vaut null dans les données. */
+const getTraits = actor => Object.entries(actor.system.traits ?? {})
+    .filter(([, t]) => t?.name)
+    .map(([id, t]) => ({
+        id, nom: t.name, description: t.description,
+        effet: parseInt(t.bonusValue) && t.bonusTarget ? `${signe(parseInt(t.bonusValue))} ${getNomBonus(t.bonusTarget)}` : ""
+    }));
+
+const MAITRISES = { "2d4": "Novice", "3d4": "Compagnon", "4d4": "Maître" };
+
+/** Compétences affichées sur la fiche, avec leurs plages : caractéristique + bonus + dés de maîtrise. */
+const getCompetences = actor => Object.entries(actor.system.skills ?? {})
+    .filter(([, c]) => c?.name)
+    .map(([id, c]) => {
+        const cle = CARACTERISTIQUES[c.characteristic] ? c.characteristic : "martialite";
+        const { nom, rang, bonus } = getCaracteristique(actor, cle);
+        const nb = parseInt(c.mastery) || 0; // "3d4" ajoute de 3 à 12
+        const plage = (min, max) => `${Math.max(1, min + nb + parseInt(bonus))}-${Math.max(1, max + 4 * nb + parseInt(bonus))}`;
+        const effets = [];
+        if (parseInt(c.manaBonus)) effets.push(`${signe(parseInt(c.manaBonus))} ${NOMS_BONUS.mana}`);
+        if (parseInt(c.mouvementBonus)) effets.push(`${signe(parseInt(c.mouvementBonus))} ${NOMS_BONUS.mouvement}`);
+        return {
+            id, cle, nom: c.name, description: c.description, caracteristique: nom, de: c.mastery, effets,
+            maitrise: `${MAITRISES[c.mastery] ?? "Maîtrise"} (+${c.mastery})`,
+            safe: plage(rang + 1, 4 * (rang + 1)), unsafe: plage(1, 8 + 4 * rang)
+        };
+    });
+
 // Pour module/defense.js, et pour vérifier un calcul dans la console :
 // voidHorizonFiche.getMouvement(_token.actor)
 globalThis.voidHorizonFiche = { getMouvement, getManaMax, getCaracteristique, getBoucliersMax, getConstitution, bonusTraits, getNomBonus };
@@ -961,7 +989,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             const texte = (classe, valeur) => carte.querySelector(classe).textContent = valeur;
             texte('.safe-range', c.safe);
             texte('.unsafe-range', c.unsafe);
-            texte('.vh-rang-num', `Rang ${c.rang}`);
             texte('.vh-bonus', c.bonus);
             carte.querySelector('.vh-bonus').className = `vh-bonus ${c.sens}`;
             carte.querySelectorAll('.vh-points b').forEach((point, i) => point.classList.toggle('plein', i < c.rang));
@@ -1963,10 +1990,8 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         // Bonus des traits
         if (this.actor.system.traitBonuses && this.actor.system.traitBonuses[characteristic]) {
             const traitBonus = this.actor.system.traitBonuses[characteristic];
-            if (traitBonus > 0) {
-                totalBonus += traitBonus;
-                bonusDetails.push(`+${traitBonus} trait`);
-            }
+            totalBonus += traitBonus; // peut être négatif (objet équipé avec un malus)
+            bonusDetails.push(`${signe(traitBonus)} traits et objets`);
         }
         
         // Effet de l'armure sur l'Agilité
@@ -2019,11 +2044,11 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
                 speaker: ChatMessage.getSpeaker({ actor: this.actor }),
                 content: `
                     <div class="skill-roll-result">
-                        <h3><i class="fas fa-dice-d20"></i> Jet de ${skill.name}</h3>
+                        <h3><i class="fas fa-dice-d20"></i> Jet de ${Handlebars.escapeExpression(skill.name)}</h3>
                         <div class="roll-details">
                             <p><strong>Mode:</strong> ${rollMode}</p>
                             <p><strong>Formule:</strong> ${finalFormula}</p>
-                            <p><strong>Résultat:</strong> ${roll.total}</p>
+                            <p><strong>Résultat:</strong> ${Math.max(1, roll.total)}</p>
                             ${bonusDetails.length > 0 ? `<p><strong>Bonus:</strong> ${bonusDetails.join(', ')}</p>` : ''}
                         </div>
                     </div>
@@ -2520,7 +2545,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             const characteristicName = CARACTERISTIQUES[statName].nom;
             const characteristicDice = this.actor.system[statName]?.value || "2d4";
             
-            // Récupérer les dés de qualité de l'arme
+            // Qualité de l'arme : des dés ("2d4"), un malus fixe ("-6") ou rien ("")
             const weaponQualityDice = arme.de;
             
             // Récupérer le bonus de l'arme
@@ -2549,12 +2574,16 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             // Lancer les dés de caractéristique avec bonus et malus
             const characteristicRollData = await this._rollDice(characteristicDiceToRoll, statName, rollMode === "unsafe");
             
-            // Lancer les dés de qualité de l'arme
-            const qualityRoll = new Roll(weaponQualityDice);
-            await qualityRoll.evaluate({async: true});
+            // Lancer les dés de qualité de l'arme, s'il y en a
+            let qualityTotal = parseInt(weaponQualityDice) || 0;
+            if (weaponQualityDice.includes("d")) {
+                const qualityRoll = new Roll(weaponQualityDice);
+                await qualityRoll.evaluate();
+                qualityTotal = qualityRoll.total;
+            }
             
-            // Calculer le résultat total
-            const totalResult = characteristicRollData.finalResult + qualityRoll.total + weaponBonus;
+            // Calculer le résultat total : un malus ne fait jamais descendre sous 1, comme pour la défense
+            const totalResult = Math.max(1, characteristicRollData.finalResult + qualityTotal + weaponBonus);
             
             // Détecter les succès/échecs critiques pour les jets Unsafe
             let criticalMessage = '';
@@ -2585,9 +2614,9 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
                         <p><strong>Mode:</strong> ${modeLabel}</p>
                         <p><strong>Caractéristique:</strong> ${characteristicName} (${rollMode === "safe" ? characteristicDice : characteristicDiceToRoll})</p>
                         <p><strong>Résultat caractéristique:</strong> ${characteristicRollData.baseResult} + bonus traits ${characteristicRollData.traitBonus} ${characteristicRollData.agilityPenalty ? `, armure ${signe(characteristicRollData.agilityPenalty)}` : ''} = <strong>${characteristicRollData.finalResult}</strong></p>
-                        <p><strong>Qualité:</strong> ${weaponQualityDice} = <strong>${qualityRoll.total}</strong></p>
+                        ${weaponQualityDice ? `<p><strong>Qualité:</strong> ${weaponQualityDice.includes("d") ? `${weaponQualityDice} = ` : ""}<strong>${signe(qualityTotal)}</strong></p>` : ''}
                         ${weaponBonus ? `<p><strong>Bonus d'arme:</strong> ${signe(weaponBonus)}</p>` : ''}
-                        <p><strong>Résultat total:</strong> ${characteristicRollData.finalResult} + ${qualityRoll.total} + ${weaponBonus} = <strong>${totalResult}</strong></p>
+                        <p><strong>Résultat total:</strong> ${[characteristicRollData.finalResult, qualityTotal, weaponBonus].filter((n, i) => i === 0 || n).join(" + ").replaceAll("+ -", "- ")} = <strong>${totalResult}</strong></p>
                     </div>
                 `,
                 rollMode: chatRollMode
@@ -2845,6 +2874,8 @@ function registerHeroSheet() {
         // Mana maximum (Arcane + traits + compétences)
         Handlebars.registerHelper('getCaracteristiques', actor => Object.keys(CARACTERISTIQUES).map(cle => getCaracteristique(actor, cle)));
         Handlebars.registerHelper('getNomBonus', getNomBonus);
+        Handlebars.registerHelper('getTraits', getTraits);
+        Handlebars.registerHelper('getCompetences', getCompetences);
         Handlebars.registerHelper('getTotalMana', actor => getManaMax(actor));
 
         // Helper pour calculer la résistance du personnage
