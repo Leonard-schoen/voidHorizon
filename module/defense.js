@@ -7,7 +7,8 @@
  *
  *   C.A. = jet de défense + Résistance
  *
- * La Résistance est un simple bonus, à +0 au départ, donné par les traits.
+ * La Résistance est un simple bonus, à +0 au départ : la valeur saisie
+ * sur la fiche (system.resistance.value) + les traits « Résistance ».
  * Elle compte pour toutes les défenses. L'armure n'y ajoute rien : elle donne des boucliers.
  * Il n'y a pas de C.A. de base : sans défense, seule la Résistance compte.
  *
@@ -52,9 +53,9 @@ function getBoucliers(actor) {
     return [armes.primary, armes.secondary].filter(a => a?.type === "shield");
 }
 
-/** Bonus de Résistance d'un héros : somme de ses traits « Résistance ». */
+/** Bonus de Résistance d'un héros : valeur de la fiche + traits « Résistance ». */
 export function getResistance(actor) {
-    return bonusTraits(actor, "resistance");
+    return (parseInt(actor.system.resistance?.value) || 0) + bonusTraits(actor, "resistance");
 }
 
 /** Round en cours du combat auquel participe l'acteur, ou null hors combat. */
@@ -324,11 +325,14 @@ function majBadges() {
     if (canvas?.ready) canvas.tokens.placeables.forEach(majBadge);
 }
 
-/** Retire des fiches ouvertes les défenses des rounds passés. */
+/** Vide la case Défense des fiches ouvertes quand le round est passé. */
 function majFiches() {
     document.querySelectorAll(".vh-garde-fiche").forEach(el => {
         const combat = game.combats.get(el.dataset.combat);
-        if (!combat || combat.round !== Number(el.dataset.round)) el.remove();
+        if (combat?.round === Number(el.dataset.round)) return;
+        el.classList.replace("vh-garde-fiche", "vh-vide");
+        el.textContent = "—";
+        if (el.nextElementSibling) el.nextElementSibling.textContent = "ce tour";
     });
 }
 
@@ -341,6 +345,7 @@ function toutRafraichir() {
 /* ------------------------------ Hooks ------------------------------ */
 
 Hooks.once("init", () => {
+    Handlebars.registerHelper("getResistanceTraits", actor => bonusTraits(actor, "resistance"));
     Handlebars.registerHelper("getGarde", actor => {
         const garde = getGarde(actor);
         return garde ? { ...garde, nom: DEFENSES[garde.type]?.nom } : null;

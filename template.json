@@ -54,6 +54,10 @@
                 "value": 4,
                 "label": "Constitution"
             },
+            "resistance": {
+                "value": 0,
+                "label": "Résistance"
+            },
             "class": {
                 "value": "",
                 "label": "Classe"

@@ -2584,4 +2584,17 @@ textarea:focus {
 .vh-resultat.touche { color: #c0392b; }
 .vh-resultat.rate { color: #2e8b57; }
 .vh-detail { font-size: 0.9em; opacity: 0.8; margin: 2px 0; }
-.vh-garde-fiche { display: block; font-size: 0.8em; font-weight: bold; color: #2e8b57; }
+/* Case Défense de la fiche : verte si une défense est active, grise sinon */
+.resistance-value.vh-garde-fiche { background: linear-gradient(135deg, #4caf50, #2e8b57); }
+.resistance-value.vh-vide { background: #9a9a9a; }
+.resistance-display { gap: 2px; }
+.vh-sous-titre { font-size: 0.8em; color: #800000; text-align: center; }
+/* Armure, Constitution et Résistance sur une même ligne */
+.health-column .vh-trois .stat, .health-column .vh-trois .resource { flex: 1 1 0; min-width: 0; }
+.health-column .vh-trois label { font-size: 0.85em; }
+.health-column .vh-trois .stat-value { display: flex; justify-content: center; }
+.vh-defense-tour { margin-top: 10px; }
+/* Les trois boutons tiennent dans la colonne, même avec un bouclier */
+.health-column .resistance-roll-buttons { gap: 4px; }
+.health-column .resistance-roll-btn { flex: 1 1 0; min-width: 0; padding: 8px 4px; gap: 4px; font-size: 0.85em; white-space: nowrap; }
+.health-column .stats-row .health-status { margin-top: 12px; }

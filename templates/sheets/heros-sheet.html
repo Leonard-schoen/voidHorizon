@@ -932,23 +932,8 @@
                             </div>
                         </div>
                         <div class="health-column">
-                            <div class="health-status">
-                                <span class="status-label">État :</span>
-                                <span class="status-value" data-health-status>
-                                    {{#if (gte (sub system.constitution.value system.resources.blessure.value) 3)}}
-                                    Bonne santé
-                                    {{else if (eq (sub system.constitution.value system.resources.blessure.value) 2)}}
-                                    Légèrement blessé
-                                    {{else if (eq (sub system.constitution.value system.resources.blessure.value) 1)}}
-                                    Grièvement blessé
-                                    {{else}}
-                                    Incapacité
-                                    {{/if}}
-                                </span>
-                            </div>
-                
                             <div class="stats-row">
-                                <div class="stats-column">
+                                <div class="stats-column vh-trois">
                                 <div class="resource">
                                     <label>Armure</label>
                                     <div class="resource-value" 
@@ -1024,19 +1009,23 @@ Total: {{getTotalConstitution actor}}">
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div>
-                                <!-- Section Résistance -->
                                 <div class="stat">
                                     <label>Résistance</label>
-                                    <div class="stat-value resistance-display"
-                                         data-tooltip="Bonus ajouté à tous les jets de défense, donné par les traits">
-                                        <span class="resistance-value">{{getTotalResistance actor}}</span>
-                                        {{#with (getGarde actor)}}
-                                        <span class="vh-garde-fiche" data-combat="{{combat}}" data-round="{{round}}">🛡 C.A. {{valeur}} ce tour ({{nom}})</span>
-                                        {{/with}}
+                                    <div class="stat-value"
+                                         data-tooltip="Bonus ajouté à tous les jets de défense
+Base: {{actor.system.resistance.value}}
+Traits: +{{getResistanceTraits actor}}
+Total: {{getTotalResistance actor}}">
+                                        <input type="number" name="system.resistance.value"
+                                            value="{{actor.system.resistance.value}}" data-no-save="true" />
                                     </div>
-
+                                    {{#if (getResistanceTraits actor)}}
+                                    <div class="vh-sous-titre">total {{getTotalResistance actor}}</div>
+                                    {{/if}}
+                                </div>
+                            </div>
+                            <div>
+                                <div class="stat">
                                     <!-- Affichage des bonus de protection -->
                                     <div class="protection-bonuses">
                                         <h4>Bonus de Protection</h4>
@@ -1058,7 +1047,22 @@ Total: {{getTotalConstitution actor}}">
                                             </div>
                                         </div>
                                     </div>
-                
+
+                                    <!-- Défense du tour -->
+                                    <div class="vh-defense-tour">
+                                        <label>Défense</label>
+                                        <div class="stat-value resistance-display"
+                                             data-tooltip="Résultat du jet de défense, Résistance comprise. Valable jusqu'à la fin du tour">
+                                            {{#with (getGarde actor)}}
+                                            <span class="resistance-value vh-garde-fiche" data-combat="{{combat}}" data-round="{{round}}">{{valeur}}</span>
+                                            <span class="vh-sous-titre">{{nom}}</span>
+                                            {{else}}
+                                            <span class="resistance-value vh-vide">—</span>
+                                            <span class="vh-sous-titre">ce tour</span>
+                                            {{/with}}
+                                        </div>
+                                    </div>
+
                                     <div class="resistance-roll-buttons">
                                         <button type="button" class="resistance-roll-btn dodge" data-action="dodge"
                                             title="Lancer un dé d'esquive (jet d'agilité unsafe + bonus d'esquive + Résistance)">
@@ -1075,6 +1079,21 @@ Total: {{getTotalConstitution actor}}">
                                             title="Lancer un dé de parade (jet de martialité unsafe + bonus de parade + Résistance)">
                                             <i class="fas fa-hand-paper"></i> Parade
                                         </button>
+                                    </div>
+
+                                    <div class="health-status">
+                                        <span class="status-label">État :</span>
+                                        <span class="status-value" data-health-status>
+                                            {{#if (gte (sub system.constitution.value system.resources.blessure.value) 3)}}
+                                            Bonne santé
+                                            {{else if (eq (sub system.constitution.value system.resources.blessure.value) 2)}}
+                                            Légèrement blessé
+                                            {{else if (eq (sub system.constitution.value system.resources.blessure.value) 1)}}
+                                            Grièvement blessé
+                                            {{else}}
+                                            Incapacité
+                                            {{/if}}
+                                        </span>
                                     </div>
                                 </div>
                             </div>
