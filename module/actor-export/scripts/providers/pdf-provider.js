@@ -142,10 +142,9 @@ class PDFProvider {
         pdf.setFont('helvetica', 'normal');
         
         const typeText = actor.type === 'heros' ? 'Héros' : 'PNJ';
-        const classText = actor.system.class ? ` - ${actor.system.class}` : '';
         const factionText = actor.system.faction ? ` (${actor.system.faction})` : '';
         
-        pdf.text(`${typeText}${classText}${factionText}`, margin, y);
+        pdf.text(`${typeText}${factionText}`, margin, y);
         
         // Ligne de séparation
         y += 10;

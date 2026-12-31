@@ -358,37 +358,26 @@ img{
     align-items: center;
 }
 
-.class-line,
 .faction-line,
-.rank-line,
 .affinity-line {
     display: flex;
     align-items: center;
     gap: 0.5rem;
 }
 
-.class-line {
-    flex: 1;
-}
-
 .faction-line,
-.rank-line,
 .affinity-line {
     flex: 1;
 }
 
-.class-line label,
 .faction-line label,
-.rank-line label,
 .affinity-line label {
     min-width: 60px;
     color: #800000;
     font-weight: bold;
 }
 
-.class-line select,
 .faction-line select,
-.rank-line input,
 .affinity-line select {
     flex: 1;
     padding: 0.25rem;
@@ -397,9 +386,7 @@ img{
     background: white;
 }
 
-.class-line select:focus,
 .faction-line select:focus,
-.rank-line input:focus,
 .affinity-line select:focus {
     border-color: #800000;
     outline: none;
@@ -2619,3 +2606,11 @@ textarea:focus {
 .health-column .resistance-roll-buttons { gap: 6px; flex-wrap: wrap; }
 .health-column .resistance-roll-btn { flex: 1 1 45%; min-width: 0; padding: 8px 4px; gap: 4px; font-size: 0.85em; white-space: nowrap; }
 .health-column .stats-row .health-status { margin-top: 12px; }
+
+/* En-tête : le nom et le rang forment un seul bloc, souligné une seule fois */
+.vh-identite { margin: 5px 0 12px; border-bottom: 2px solid #800000; padding-bottom: 4px; text-align: center; }
+.vh-identite:focus-within { background: rgba(128, 0, 0, 0.05); }
+.vh-identite .charname { height: auto; margin: 0; border: none; }
+.vh-identite input, .vh-identite input:hover, .vh-identite input:focus { display: block; width: 100%; height: auto; margin: 0; padding: 0; border: none; outline: none; box-shadow: none; background: none; text-align: center; }
+.vh-identite .charname input { line-height: 1.2; }
+.vh-identite .vh-rang { color: #555555; font-size: 1.1em; line-height: 1.4; }

@@ -3,7 +3,12 @@
         <div class="header-main">
             <img class="profile-img" src="{{actor.img}}" data-edit="img" title="{{actor.name}}" />
             <div class="header-fields">
-                <h1 class="charname"><input name="name" type="text" value="{{actor.name}}" placeholder="Nom" /></h1>
+                <!-- Nom + rang et titre : deux champs, un seul bloc à l'écran -->
+                <div class="vh-identite">
+                    <h1 class="charname"><input name="name" type="text" value="{{actor.name}}" placeholder="Nom" /></h1>
+                    <input class="vh-rang" type="text" name="system.rank.value" value="{{system.rank.value}}"
+                        placeholder="Rang & titre" />
+                </div>
                 <div class="header-details">
                     <div class="header-row">
                         <div class="faction-line">
@@ -23,23 +28,6 @@
                                         <option value="PA" {{selected "PA" system.faction.value}}>
                                             Port Amethyste</option>
                                 </select>
-                        </div>
-                        <div class="rank-line">
-                            <label>Rang & titre:</label>
-                            <input type="text" name="system.rank.value" value="{{system.rank.value}}"
-                                placeholder="Rang dans la compagnie" />
-                        </div>
-                    </div>
-                    <div class="header-row">
-                        <div class="class-line">
-                            <label>Classe:</label>
-                            <select name="system.class.value">
-                                <option value="panzer" {{selected "panzer" system.class.value}}>Panzer</option>
-                                <option value="tirailleur" {{selected "tirailleur" system.class.value}}>Tirailleur
-                                </option>
-                                <option value="soigneur" {{selected "soigneur" system.class.value}}>Soigneur</option>
-                                <option value="mage" {{selected "mage" system.class.value}}>Mage</option>
-                            </select>
                         </div>
                         <div class="affinity-line">
                             <label>Affinité:</label>
@@ -1050,9 +1038,9 @@ Total: {{getTotalResistance actor}}">
                                     <!-- Défense du tour -->
                                     <div class="vh-defense-tour">
                                         <div class="stat-value resistance-display"
-                                             data-tooltip="Résultat du jet de défense, Résistance comprise. Valable jusqu'à la fin du tour">
+                                             data-tooltip="Résultat du jet de défense, Résistance comprise. En combat : valable jusqu'à la fin du tour. Hors combat : clique dessus pour l'effacer">
                                             {{#with (getGarde actor)}}
-                                            <span class="resistance-value vh-garde-fiche vh-{{type}}" data-combat="{{combat}}" data-round="{{round}}">{{nom}} : {{valeur}}</span>
+                                            <span class="resistance-value vh-garde-fiche vh-{{type}}">{{nom}} : {{valeur}}</span>
                                             {{else}}
                                             <span class="resistance-value vh-vide"></span>
                                             {{/with}}

@@ -147,7 +147,6 @@ class JSONProvider {
      */
     async getHeroData(actor) {
         return {
-            class: actor.system.class || '',
             faction: actor.system.faction || '',
             rank: actor.system.rank || '',
             affinity: actor.system.affinity || '',

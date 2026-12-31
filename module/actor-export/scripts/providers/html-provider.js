@@ -108,10 +108,6 @@ class HTMLProvider {
                     <h1 class="charname">${actor.name}</h1>
                     <div class="header-details">
                         <div class="header-row">
-                            <div class="class-line">
-                                <label>Classe:</label>
-                                <span>${actor.system.class || 'Non définie'}</span>
-                            </div>
                             <div class="faction-line">
                                 <label>Faction:</label>
                                 <span>${actor.system.faction || 'Non définie'}</span>

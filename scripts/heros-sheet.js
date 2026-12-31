@@ -108,10 +108,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
                 value: data.actor.system.constitution?.value || 4,
                 label: "Constitution"
             },
-            class: {
-                value: data.actor.system.class?.value || "",
-                label: "Classe"
-            },
             faction: {
                 value: data.actor.system.faction?.value || "caradoc",
                 label: "Faction"
@@ -133,7 +129,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         if (!data.actor.system.arcane) data.actor.system.arcane = { value: "2d4" };
         if (!data.actor.system.agilite) data.actor.system.agilite = { value: "2d4" };
         if (!data.actor.system.constitution) data.actor.system.constitution = { value: 4 };
-        if (!data.actor.system.class) data.actor.system.class = { value: "" };
         if (!data.actor.system.faction) data.actor.system.faction = { value: "caradoc" };
         if (!data.actor.system.rank) data.actor.system.rank = { value: "" };
         if (!data.actor.system.affinity) data.actor.system.affinity = { value: "aucune" };
@@ -618,6 +613,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         
         // Gestion des boutons de lancer de dés de résistance
         html.find('.resistance-roll-btn').click(this._onResistanceRollClick.bind(this));
+        html.find('.vh-garde-fiche').click(() => voidHorizonDefense.effacerGarde(this.actor));
         
         // IMPORTANT: Calculer les bonus des traits AVANT d'initialiser l'état de santé
         this._applyTraitBonuses();
@@ -1113,20 +1109,16 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             return;
         }
         
-        // Si c'est un changement de classe ou d'affinité, sauvegarder immédiatement sans feedback
-        if (field === "system.class.value" || field === "system.affinity.value") {
+        // Si c'est un changement d'affinité, sauvegarder immédiatement sans feedback
+        if (field === "system.affinity.value") {
             try {
                 await this.actor.update({ [field]: value });
-                console.log(`${field === "system.class.value" ? "Classe" : "Affinité"} sauvegardée immédiatement: ${value}`);
+                console.log(`Affinité sauvegardée immédiatement: ${value}`);
             } catch (error) {
                 console.error(`Erreur lors de la sauvegarde de ${field}:`, error);
                 
                 // Restaurer la valeur précédente en cas d'erreur
-                if (field === "system.class.value") {
-                    select.value = this.actor.system.class?.value || "";
-                } else if (field === "system.affinity.value") {
-                    select.value = this.actor.system.affinity?.value || "aucune";
-                }
+                select.value = this.actor.system.affinity?.value || "aucune";
             }
             return;
         }
@@ -3178,20 +3170,16 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             return;
         }
         
-        // Si c'est un changement de classe ou d'affinité, sauvegarder immédiatement sans feedback
-        if (field === "system.class.value" || field === "system.affinity.value") {
+        // Si c'est un changement d'affinité, sauvegarder immédiatement sans feedback
+        if (field === "system.affinity.value") {
             try {
                 await this.actor.update({ [field]: value });
-                console.log(`${field === "system.class.value" ? "Classe" : "Affinité"} sauvegardée immédiatement: ${value}`);
+                console.log(`Affinité sauvegardée immédiatement: ${value}`);
             } catch (error) {
                 console.error(`Erreur lors de la sauvegarde de ${field}:`, error);
                 
                 // Restaurer la valeur précédente en cas d'erreur
-                if (field === "system.class.value") {
-                    select.value = this.actor.system.class?.value || "";
-                } else if (field === "system.affinity.value") {
-                    select.value = this.actor.system.affinity?.value || "aucune";
-                }
+                select.value = this.actor.system.affinity?.value || "aucune";
             }
             return;
         }

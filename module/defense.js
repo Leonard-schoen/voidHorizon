@@ -12,6 +12,11 @@
  * Elle compte pour toutes les défenses. L'armure n'y ajoute rien : elle donne des boucliers.
  * Il n'y a pas de C.A. de base : sans défense, seule la Résistance compte.
  *
+ * On peut se défendre à tout moment, même sans être attaqué :
+ *  - en combat : un seul jet par round, appliqué à toutes les attaques du round ;
+ *  - hors combat : autant de jets qu'on veut, le dernier reste affiché jusqu'au
+ *    suivant, au début d'un combat, ou à un clic dessus sur la fiche.
+ *
  * Où sont les données :
  *  - actor.flags.voidHorizon.garde      la défense en cours { valeur, type, combat, round }
  *  - message.flags.voidHorizon.attaque  sur la carte d'attaque { total, cibles }
@@ -66,11 +71,15 @@ export function getTour(actor) {
 
 const memeTour = (a, b) => (a?.combat ?? null) === (b?.combat ?? null) && (a?.round ?? null) === (b?.round ?? null);
 
-/** Défense active ce round, ou null. */
+/** Défense active (de ce round, ou lancée hors combat), ou null. */
 export function getGarde(actor) {
     const garde = actor?.flags?.[ID]?.garde;
-    const tour = actor && getTour(actor);
-    return garde && tour && memeTour(garde, tour) ? garde : null;
+    return garde && memeTour(garde, getTour(actor)) ? garde : null;
+}
+
+/** Efface une défense lancée hors combat. En combat, elle tient jusqu'à la fin du round. */
+export async function effacerGarde(actor) {
+    if (!getTour(actor) && getGarde(actor)) await actor.unsetFlag(ID, "garde");
 }
 
 /** C.A. à appliquer maintenant : fixe pour un PNJ, sinon la défense du round, sinon la Résistance seule. */
@@ -114,7 +123,8 @@ export function preparerAttaque(total) {
     const cibles = [...(game.user.targets ?? [])].filter(t => t.actor).map(token => {
         const actor = token.actor;
         const cible = { token: token.document.uuid, acteur: actor.uuid, nom: token.name, tour: getTour(actor) };
-        if (actor.type === "npc" || getGarde(actor)) {
+        // Hors combat, une défense déjà lancée peut dater : le joueur choisit s'il la garde
+        if (actor.type === "npc" || (cible.tour && getGarde(actor))) {
             cible.ca = getCA(actor);
             cible.touche = estTouche(total, cible.ca);
         }
@@ -166,7 +176,7 @@ const htmlResultats = resolutions => resolutions.map(r =>
 export async function defendre(actor, type, origine = null) {
     const def = DEFENSES[type];
     if (!def || enCours.has(actor.uuid)) return;
-    if (getGarde(actor)) {
+    if (getTour(actor) && getGarde(actor)) {
         ui.notifications.warn(`${actor.name} s'est déjà défendu ce tour-ci (C.A. ${getGarde(actor).valeur}).`);
         return;
     }
@@ -177,7 +187,9 @@ export async function defendre(actor, type, origine = null) {
         const roll = new Roll(formule);
         await roll.evaluate();
 
-        if (tour) await actor.setFlag(ID, "garde", { valeur: roll.total, type, ...tour });
+        await actor.setFlag(ID, "garde", {
+            valeur: roll.total, type, combat: tour?.combat ?? null, round: tour?.round ?? null
+        });
 
         // Un seul jet répond à toutes les attaques en attente de ce round
         const attaques = tour ? attaquesEnAttente(actor, tour) : (origine ? [origine] : []);
@@ -198,7 +210,7 @@ export async function defendre(actor, type, origine = null) {
                     ${critique}
                     ${htmlResultats(resolutions)}
                     <p class="vh-detail">${def.label} : ${formule}${getResistance(actor) ? " (Résistance comprise)" : ""}</p>
-                    ${tour ? `<p class="vh-detail">C.A. ${roll.total} jusqu'à la fin du tour</p>` : ""}
+                    <p class="vh-detail">C.A. ${roll.total} jusqu'à la ${tour ? "fin du tour" : "prochaine défense"}</p>
                 </div>`,
             flags: { [ID]: { reponse: { resolutions } } }
         });
@@ -210,16 +222,21 @@ export async function defendre(actor, type, origine = null) {
     }
 }
 
-/** Ne pas se défendre : seule la Résistance compte, la défense reste disponible. */
-async function encaisser(actor, origine) {
+/**
+ * Répondre sans lancer de dé :
+ *  - avec une garde : elle est comparée à l'attaque ;
+ *  - sans garde (encaisser) : seule la Résistance compte, la défense reste disponible.
+ */
+async function encaisser(actor, origine, garde = null) {
     if (enCours.has(actor.uuid)) return;
     enCours.add(actor.uuid);
     try {
-        const ca = getCA(actor);
+        const ca = garde?.valeur ?? getResistance(actor);
+        const titre = garde ? `Garde ${DEFENSES[garde.type].nom} : ${ca}` : "Encaisse";
         const resolutions = [resoudre(origine, ca)];
         await ChatMessage.create({
             speaker: ChatMessage.getSpeaker({ actor }),
-            content: `<div class="resistance-roll-result vh-defense"><h3>Encaisse</h3>${htmlResultats(resolutions)}</div>`,
+            content: `<div class="resistance-roll-result vh-defense"><h3>${titre}</h3>${htmlResultats(resolutions)}</div>`,
             flags: { [ID]: { reponse: { resolutions } } }
         });
     } finally {
@@ -237,7 +254,8 @@ export async function encaisserDepuisFiche(actor) {
         ui.notifications.info(`Aucune attaque en attente contre ${actor.name}.`);
         return;
     }
-    await encaisser(actor, origine);
+    // En combat, une défense déjà faite s'applique d'office
+    await encaisser(actor, origine, tour ? getGarde(actor) : null);
 }
 
 /* ------------------------ Affichage dans le chat ------------------------ */
@@ -287,13 +305,20 @@ function creerBloc(message) {
         } else {
             const origine = { message, cible, total: attaque.total };
             const boutons = creer("div", "vh-boutons");
-            // Plus de jet si le round est passé ou si la défense du round est déjà faite
-            if (memeTour(cible.tour, getTour(actor)) && !getGarde(actor)) {
+            const tour = getTour(actor);
+            const actuelle = memeTour(cible.tour, tour); // faux si le round est passé
+            const garde = actuelle ? getGarde(actor) : null;
+            const defenseFaite = tour && garde;          // un seul jet par round en combat
+            if (actuelle && !defenseFaite) {
                 for (const type of defensesPossibles(actor)) {
                     boutons.append(creerBouton(type, DEFENSES[type].icone, DEFENSES[type].nom, () => defendre(actor, type, origine)));
                 }
             }
-            boutons.append(creerBouton("encaisser", "fa-user", getGarde(actor) ? `Garder ma C.A. (${getCA(actor)})` : "Encaisser", () => encaisser(actor, origine)));
+            if (garde) {
+                const { nom, icone } = DEFENSES[garde.type];
+                boutons.append(creerBouton(garde.type, icone, `Garder ${nom} : ${garde.valeur}`, () => encaisser(actor, origine, garde)));
+            }
+            if (!defenseFaite) boutons.append(creerBouton("encaisser", "fa-user", "Encaisser", () => encaisser(actor, origine)));
             ligne.append(boutons);
         }
         bloc.append(ligne);
@@ -338,14 +363,14 @@ function majBadges() {
     if (canvas?.ready) canvas.tokens.placeables.forEach(majBadge);
 }
 
-/** Vide la case Défense des fiches ouvertes quand le round est passé. */
+/** Vide la case Défense des fiches ouvertes quand la défense n'est plus active. */
 function majFiches() {
-    document.querySelectorAll(".vh-garde-fiche").forEach(el => {
-        const combat = game.combats.get(el.dataset.combat);
-        if (combat?.round === Number(el.dataset.round)) return;
+    for (const fiche of Object.values(ui.windows ?? {})) {
+        const el = fiche.actor && fiche.element?.[0]?.querySelector(".vh-garde-fiche");
+        if (!el || getGarde(fiche.actor)) continue;
         el.className = "resistance-value vh-vide";
         el.textContent = "";
-    });
+    }
 }
 
 function toutRafraichir() {
@@ -386,4 +411,4 @@ for (const hook of ["updateActor", "updateActorDelta", "updateCombat", "deleteCo
 }
 
 // Les fiches sont aussi chargées en scripts classiques : elles passent par cette variable globale
-globalThis.voidHorizonDefense = { getResistance, getCA, getGarde, getTour, preparerAttaque, defendre, encaisserDepuisFiche };
+globalThis.voidHorizonDefense = { getResistance, getCA, getGarde, getTour, preparerAttaque, defendre, encaisserDepuisFiche, effacerGarde };

@@ -132,7 +132,6 @@ class ExportUtils {
             name: actor.name,
             type: actor.type,
             img: actor.img,
-            class: actor.system.class || '',
             faction: actor.system.faction || '',
             rank: actor.system.rank || '',
             affinity: actor.system.affinity || '',
