@@ -18,8 +18,8 @@
  */
 
 const FACTIONS = {
-    "caradoc":        { nom: "Compagnie Caradoc", principale: "#800000", secondaire: "#7a5200" },
-    "sauvignon":      { nom: "Sauvignon",         principale: "#6b4a00", secondaire: "#5a1f4a" },
+    "caradoc":        { nom: "Compagnie Caradoc", principale: "#000000", secondaire: "#cfc421" },
+    "sauvignon":      { nom: "Sauvignon",         principale: "#1d1ac9", secondaire: "#cfc421" },
     "banniere-rouge": { nom: "Bannière rouge",    principale: "#a31515", secondaire: "#3b3b45" },
     "banniere-verte": { nom: "Bannière verte",    principale: "#1f5a32", secondaire: "#7a5200" },
     "caradocce":      { nom: "Caradocce",         principale: "#7a3412", secondaire: "#1f5560" },
