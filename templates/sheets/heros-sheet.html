@@ -1071,25 +1071,34 @@ Total: {{getTotalResistance actor}}">
                                 </div>
                             </div>
                                 </div>
+                            </div>
 
+                            <!-- Encadré État : PV, boucliers et mana. Une ligne vide n'est pas affichée -->
+                            <div class="vh-encadre vh-vitalite">
                                 <div class="health-status">
                                     <span class="status-label">État :</span>
-                                    <span class="status-value" data-health-status>
-                                        {{#if (gte (sub system.constitution.value system.resources.blessure.value) 3)}}
-                                        Bonne santé
-                                        {{else if (eq (sub system.constitution.value system.resources.blessure.value) 2)}}
-                                        Légèrement blessé
-                                        {{else if (eq (sub system.constitution.value system.resources.blessure.value) 1)}}
-                                        Grièvement blessé
-                                        {{else}}
-                                        Incapacité
-                                        {{/if}}
-                                    </span>
+                                    <!-- Rempli par _updateHealthStatus() dans heros-sheet.js -->
+                                    <span class="status-value" data-health-status></span>
                                 </div>
-                            </div>
-                
-                            <div class="armor-section">
-                                <div class="armor-container">
+                                <div class="vh-ligne">
+                                    <span class="vh-ligne-titre">PV</span>
+                                    <div class="hearts-container">
+                                    {{#each (times (getTotalConstitution actor))}}
+                                    <div class="heart-wrapper">
+                                        <button type="button" class="heart-button alive" data-heart-index="{{this}}" data-alive="true">
+                                            <i class="fas fa-heart"></i>
+                                        </button>
+                                        <button type="button" class="heart-button dead" data-heart-index="{{this}}" data-alive="false">
+                                            <i class="fas fa-heart-broken"></i>
+                                        </button>
+                                    </div>
+                                    {{/each}}
+                                    </div>
+                                </div>
+                                {{#if (getTotalArmor actor)}}
+                                <div class="vh-ligne">
+                                    <span class="vh-ligne-titre">Boucliers</span>
+                                    <div class="armor-container">
                                     {{#each (times (getTotalArmor actor))}}
                                     <div class="shield-wrapper">
                                         <button type="button" class="shield-button active" data-shield-index="{{this}}"
@@ -1102,28 +1111,13 @@ Total: {{getTotalResistance actor}}">
                                         </button>
                                     </div>
                                     {{/each}}
-                                </div>
-                            </div>
-                
-                            <div class="health-section">
-                                <div class="hearts-container">
-                                    {{#each (times (getTotalConstitution actor))}}
-                                    <div class="heart-wrapper">
-                                        <button type="button" class="heart-button alive" data-heart-index="{{this}}" data-alive="true">
-                                            <i class="fas fa-heart"></i>
-                                        </button>
-                                        <button type="button" class="heart-button dead" data-heart-index="{{this}}" data-alive="false">
-                                            <i class="fas fa-heart-broken"></i>
-                                        </button>
                                     </div>
-                                    {{/each}}
                                 </div>
-                            </div>
-                
-                            <!-- Section des points de mana -->
-                            <div class="mana-section">
-                                <h4>Points de Mana</h4>
-                                <div class="mana-container">
+                                {{/if}}
+                                {{#if (getTotalMana actor)}}
+                                <div class="vh-ligne">
+                                    <span class="vh-ligne-titre">Mana</span>
+                                    <div class="mana-container">
                                     {{#each (times (getTotalMana actor))}}
                                     <div class="mana-wrapper">
                                         <button type="button"
@@ -1134,7 +1128,9 @@ Total: {{getTotalResistance actor}}">
                                         </button>
                                     </div>
                                     {{/each}}
+                                    </div>
                                 </div>
+                                {{/if}}
                             </div>
                         </div>
                     </div>

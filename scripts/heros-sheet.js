@@ -1,3 +1,15 @@
+// Mana maximum selon le degré d'Arcane : 2 au départ, +2 par degré.
+// Une valeur à 0 ferait disparaître la ligne Mana de la fiche.
+const MANA_PAR_ARCANE = {
+    "2d4": 2,   // Insensible
+    "3d4": 4,   // Eveillé
+    "4d4": 6,   // Novice
+    "5d4": 8,   // Initié
+    "6d4": 10,   // Maître
+    "7d4": 12   // Archimage
+};
+const getManaMax = arcane => MANA_PAR_ARCANE[arcane] ?? 0;
+
 class HeroSheet extends foundry.appv1.sheets.ActorSheet {
     /** @override */
     static get defaultOptions() {
@@ -68,15 +80,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         // Initialiser le mana avec la valeur maximale basée sur l'Arcane si c'est la première fois
         if (data.actor.system.mana.value === 0 && data.actor.system.mana.max === 0) {
             const arcaneValue = data.actor.system.arcane?.value || "2d4";
-            const manaPerLevel = {
-                "2d4": 2,   // Insensible
-                "3d4": 4,   // Eveillé
-                "4d4": 6,   // Novice
-                "5d4": 8,   // Initié
-                "6d4": 10,  // Maître
-                "7d4": 12   // Archimage
-            };
-            const maxMana = manaPerLevel[arcaneValue] || 2;
+            const maxMana = getManaMax(arcaneValue);
             data.actor.system.mana.value = maxMana;
             data.actor.system.mana.max = maxMana;
         }
@@ -1126,15 +1130,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         // Si c'est un changement d'Arcane, mettre à jour seulement l'affichage du mana localement
         if (field === "system.arcane.value") {
             // Calculer le nouveau mana maximum basé sur la nouvelle valeur d'Arcane
-            const manaPerLevel = {
-                "2d4": 2,   // Insensible
-                "3d4": 4,   // Eveillé
-                "4d4": 6,   // Novice
-                "5d4": 8,   // Initié
-                "6d4": 10,  // Maître
-                "7d4": 12   // Archimage
-            };
-            const newMaxMana = manaPerLevel[value] || 2;
+            const newMaxMana = getManaMax(value);
             
             // Mettre à jour seulement l'affichage local, pas la sauvegarde
             this.actor.system.mana.max = newMaxMana;
@@ -1892,6 +1888,13 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             statusClass = "status-danger";
         }
         
+        // À court de mana : le personnage tombe inconscient, quel que soit son nombre de PV.
+        // Ne concerne pas ceux qui n'ont pas de mana du tout (total à 0), ni ceux qui n'ont plus de PV.
+        if (remainingHearts > 0 && this._getTotalMana() > 0 && this._getCurrentMana() === 0) {
+            status = "Inconscient";
+            statusClass = "status-unconscious";
+        }
+        
         // État de santé calculé
         
         // Mettre à jour le contenu HTML directement
@@ -1957,7 +1960,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
      */
     _updateManaDisplay() {
         const totalMana = this._getTotalMana();
-        const currentMana = this.actor.system.mana?.value || 0;
+        const currentMana = this._getCurrentMana();
         const manaButtons = this.element.find('.mana-button');
         
         console.log(`Mise à jour affichage mana: total=${totalMana}, actuel=${currentMana}`);
@@ -1979,21 +1982,26 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     /**
-     * Calcule le mana total basé sur le degré d'Arcane
-     * @returns {number} Le nombre total de points de mana
+     * Mana restant du personnage
+     * @returns {number}
+     * @private
+     */
+    _getCurrentMana() {
+        const { value = 0, max = 0 } = this.actor.system.mana ?? {};
+        // 0/0 = mana jamais utilisé, donc plein. 0/4 = tout dépensé
+        const total = this._getTotalMana();
+        // Jamais plus que le total, si l'Arcane (ou la règle) a baissé depuis
+        return value === 0 && !max ? total : Math.min(value, total);
+    }
+
+    /**
+     * Mana maximum, selon le degré d'Arcane
+     * @returns {number}
      * @private
      */
     _getTotalMana() {
         const arcaneValue = this.actor.system.arcane?.value || "2d4";
-        const manaPerLevel = {
-            "2d4": 2,   // Insensible
-            "3d4": 4,   // Eveillé
-            "4d4": 6,   // Novice
-            "5d4": 8,   // Initié
-            "6d4": 10,  // Maître
-            "7d4": 12   // Archimage
-        };
-        return manaPerLevel[arcaneValue] || 2;
+        return getManaMax(arcaneValue);
     }
 
     /**
@@ -2199,7 +2207,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         console.log(`Clic sur point de mana ${manaIndex}, actif: ${isActive}`);
         
         // Mettre à jour la valeur de mana actuel
-        const currentMana = this.actor.system.mana?.value || 0;
+        const currentMana = this._getCurrentMana();
         const newMana = isActive ? currentMana - 1 : currentMana + 1;
         
         // S'assurer que le mana ne descend pas en dessous de 0
@@ -2210,14 +2218,17 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         try {
             // Mettre à jour l'acteur avec la nouvelle valeur de mana
             const updateData = {
-                'system.mana.value': finalMana
+                'system.mana.value': finalMana,
+                // max sert à distinguer « tout dépensé » (0/4) de « jamais utilisé » (0/0)
+                'system.mana.max': this._getTotalMana()
             };
             
             console.log("Mise à jour du mana:", updateData);
             await this.actor.update(updateData);
             
-            // Mettre à jour l'affichage des points de mana
+            // Mettre à jour l'affichage des points de mana et l'état (inconscient à 0)
             this._updateManaDisplay();
+            this._updateHealthStatus();
             
             console.log("Mana mis à jour avec succès");
         } catch (error) {
@@ -3187,15 +3198,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         // Si c'est un changement d'Arcane, mettre à jour seulement l'affichage du mana localement
         if (field === "system.arcane.value") {
             // Calculer le nouveau mana maximum basé sur la nouvelle valeur d'Arcane
-            const manaPerLevel = {
-                "2d4": 2,   // Insensible
-                "3d4": 4,   // Eveillé
-                "4d4": 6,   // Novice
-                "5d4": 8,   // Initié
-                "6d4": 10,  // Maître
-                "7d4": 12   // Archimage
-            };
-            const newMaxMana = manaPerLevel[value] || 2;
+            const newMaxMana = getManaMax(value);
             
             // Mettre à jour seulement l'affichage local, pas la sauvegarde
             this.actor.system.mana.max = newMaxMana;
@@ -3878,7 +3881,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
      */
     _initializeMana() {
         const totalMana = this._getTotalMana(); // Utiliser le mana total avec bonus des traits
-        const currentMana = this.actor.system.mana?.value || totalMana;
+        const currentMana = this._getCurrentMana();
         const manaContainer = this.element.find('.mana-container');
         
         console.log(`Initialisation du mana: total: ${totalMana}, actuel: ${currentMana}`);
@@ -4097,15 +4100,7 @@ function registerHeroSheet() {
         // Helper pour calculer le mana total basé sur le degré d'Arcane
         Handlebars.registerHelper('getTotalMana', function(actor) {
             const arcaneValue = actor.system.arcane?.value || "2d4";
-            const manaPerLevel = {
-                "2d4": 2,   // Insensible
-                "3d4": 4,   // Eveillé
-                "4d4": 6,   // Novice
-                "5d4": 8,   // Initié
-                "6d4": 10,  // Maître
-                "7d4": 12   // Archimage
-            };
-            return manaPerLevel[arcaneValue] || 2;
+            return getManaMax(arcaneValue);
         });
 
         // Helper pour calculer la résistance du personnage

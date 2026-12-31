@@ -2624,3 +2624,23 @@ textarea:focus {
 .heros-sheet .header-row { flex-wrap: wrap; gap: 6px 1rem; }
 .heros-sheet .faction-line, .heros-sheet .affinity-line { flex: 1 1 200px; min-width: 0; }
 .heros-sheet .faction-line select, .heros-sheet .affinity-line select { min-width: 0; }
+
+/* Encadré État : PV, boucliers et mana, une ligne chacun */
+.heros-sheet .vh-vitalite { margin-top: 12px; }
+.heros-sheet .vh-vitalite .health-status { flex-direction: row; justify-content: center; gap: 6px; margin: 0 0 4px; padding: 0 0 4px; background: none; border-radius: 0; border-bottom: 1px solid #800000; }
+.heros-sheet .vh-vitalite .status-value { flex: 0 1 auto; min-width: 0; padding: 0; background: none; border: none; font-weight: bold; }
+/* Inconscient : à court de mana, même violet que les étoiles */
+.heros-sheet .vh-vitalite .status-unconscious { color: #7b3fb5; }
+.heros-sheet .vh-ligne { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.heros-sheet .vh-ligne-titre { flex: 0 0 62px; text-align: left; color: #800000; font-size: 0.85em; font-weight: bold; }
+.heros-sheet .vh-ligne .hearts-container, .heros-sheet .vh-ligne .armor-container, .heros-sheet .vh-ligne .mana-container { display: flex; flex: 1; flex-flow: row wrap; justify-content: flex-start; gap: 3px; width: auto; max-width: none; margin: 0; padding: 0; background: none; border: none; }
+.heros-sheet .vh-ligne .heart-wrapper, .heros-sheet .vh-ligne .shield-wrapper, .heros-sheet .vh-ligne .mana-wrapper { position: static; width: auto; height: auto; margin: 0; }
+/* Les icônes sont des boutons : on retire le cadre et le fond que Foundry leur ajoute */
+.heros-sheet .vh-ligne button { position: static; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; min-width: 0; min-height: 0; margin: 0; padding: 0; background: none; border: none; border-radius: 0; box-shadow: none; outline: none; font-size: 18px; line-height: 1; opacity: 1; transform: none; }
+.heros-sheet .vh-ligne button i { margin: 0; font-size: 18px; opacity: 1 !important; }
+.heros-sheet .vh-ligne button.hidden { display: none; }
+.heros-sheet .vh-ligne div button[type]:hover, .heros-sheet .vh-ligne div button[class]:hover { background: none; box-shadow: none; opacity: 1; transform: scale(1.15); }
+.heros-sheet .vh-ligne .heart-button.alive { color: #c0392b; }
+.heros-sheet .vh-ligne .shield-button.active { color: #2f5fc4; }
+.heros-sheet .vh-ligne .mana-button.active { color: #7b3fb5; }
+.heros-sheet .vh-ligne .heart-button.dead, .heros-sheet .vh-ligne .shield-button.broken, .heros-sheet .vh-ligne .mana-button.depleted { color: #a39f94; opacity: 1; }
