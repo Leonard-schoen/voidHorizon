@@ -9,179 +9,150 @@
                 "biography": ""
             },
             "resources": {
-                "blessure": {
-                    "value": 0
-                },
-                "armor": {
-                    "value": 0
-                },
-                "blessedHearts": {
-                    "value": []
-                },
-                "armorDamage": {
-                    "value": 0
-                }
-            },
-            "heros": {
-                "name": "Héros",
-                "img": "systems/voidHorizon/assets/icons/hero.svg",
-                "templates": [
-                    "background",
-                    "resources"
-                ],
-                "system": {
-                    "resources": {
-                        "armor": {
-                            "value": 0
-                        },
-                        "armorDamage": {
-                            "value": 0
-                        }
+                "resources": {
+                    "blessure": {
+                        "value": 0
                     },
-                    "martialite": {
-                        "value": "1d4",
-                        "label": "Martialité"
+                    "armor": {
+                        "value": 0
                     },
-                    "pimpance": {
-                        "value": "1d4",
-                        "label": "Pimpance"
+                    "blessedHearts": {
+                        "value": []
                     },
-                    "acuite": {
-                        "value": "1d4",
-                        "label": "Acuité"
-                    },
-                    "arcane": {
-                        "value": "1d4",
-                        "label": "Arcane"
-                    },
-                    "constitution": {
-                        "value": 4,
-                        "label": "Constitution"
-                    },
-                    "class": {
-                        "value": "",
-                        "label": "Classe"
-                    },
-                    "faction": {
-                        "value": "caradoc",
-                        "label": "Faction"
-                    },
-                    "rank": {
-                        "value": "",
-                        "label": "Rang"
-                    },
-                    "affinity": {
-                        "value": "aucune",
-                        "label": "Affinité"
-                    },
-                    "images": {
-                        "type": "Object",
-                        "default": {}
-                    },
-                    "hp": {
-                        "value": 10,
-                        "max": 10,
-                        "label": "Points de vie"
-                    },
-                    "mana": {
-                        "value": 10,
-                        "max": 10,
-                        "label": "Points de mana"
-                    },
-                    "defense": {
-                        "value": 10,
-                        "label": "Défense"
-                    },
-                    "initiative": {
-                        "value": 0,
-                        "label": "Initiative"
-                    },
-                    "speed": {
-                        "value": 6,
-                        "label": "Vitesse"
-                    },
-                    "traits": {
-                        "type": "Object",
-                        "default": {}
-                    },
-                    "traitBonuses": {
-                        "type": "Object",
-                        "default": {}
-                    },
-                    "skills": {
-                        "type": "Object",
-                        "default": {}
-                    },
-                                    "armor": {
-                    "name": "",
-                    "type": "tissu",
-                    "description": ""
-                },
-                "armorAgilityPenalty": {
-                    "value": 0,
-                    "label": "Malus d'agilité dû à l'armure"
-                }
-                }
-            },
-            "npc": {
-                "name": "NPC",
-                "img": "systems/voidHorizon/assets/icons/npc.svg",
-                "templates": [
-                    "background",
-                    "resources"
-                ],
-                "system": {
-                    "type": "enemy",
-                    "level": 1,
-                    "description": "Un nouveau NPC",
-                    "resources": {
-                        "health": {
-                            "value": 10,
-                            "max": 10,
-                            "label": "Points de vie"
-                        },
-                        "shield": {
-                            "value": 0,
-                            "max": 0,
-                            "label": "Points de bouclier"
-                        },
-                        "mana": {
-                            "value": 0,
-                            "max": 0,
-                            "label": "Points de mana"
-                        }
-                    },
-                    "acuite": {
-                        "value": "3d4",
-                        "label": "Acuité",
-                        "bonus": 0
-                    },
-                    "pimpance": {
-                        "value": "3d4",
-                        "label": "Pimpance",
-                        "bonus": 0
-                    },
-                    "martialite": {
-                        "value": "3d4",
-                        "label": "Martialité",
-                        "bonus": 0
-                    },
-                    "arcane": {
-                        "value": "2d4",
-                        "label": "Arcane",
-                        "bonus": 0
-                    },
-                    "attacks": {
-                        "type": "Array",
-                        "default": []
-                    },
-                    "skills": {
-                        "type": "Array",
-                        "default": []
-                    },
-                    "notes": ""
+                    "armorDamage": {
+                        "value": 0
+                    }
                 }
             }
+        },
+        "heros": {
+            "templates": [
+                "background",
+                "resources"
+            ],
+            "martialite": {
+                "value": "2d4",
+                "label": "Martialité"
+            },
+            "agilite": {
+                "value": "2d4",
+                "label": "Agilité"
+            },
+            "pimpance": {
+                "value": "2d4",
+                "label": "Pimpance"
+            },
+            "acuite": {
+                "value": "2d4",
+                "label": "Acuité"
+            },
+            "arcane": {
+                "value": "2d4",
+                "label": "Arcane"
+            },
+            "constitution": {
+                "value": 4,
+                "label": "Constitution"
+            },
+            "class": {
+                "value": "",
+                "label": "Classe"
+            },
+            "faction": {
+                "value": "caradoc",
+                "label": "Faction"
+            },
+            "rank": {
+                "value": "",
+                "label": "Rang"
+            },
+            "affinity": {
+                "value": "aucune",
+                "label": "Affinité"
+            },
+            "images": {},
+            "hp": {
+                "value": 10,
+                "max": 10,
+                "label": "Points de vie"
+            },
+            "mana": {
+                "value": 0,
+                "max": 0,
+                "label": "Points de mana"
+            },
+            "defense": {
+                "value": 10,
+                "label": "Défense"
+            },
+            "initiative": {
+                "value": 0,
+                "label": "Initiative"
+            },
+            "speed": {
+                "value": 6,
+                "label": "Vitesse"
+            },
+            "traits": {},
+            "skills": {},
+            "armor": {
+                "name": "",
+                "type": "tissu",
+                "description": ""
+            },
+            "armorAgilityPenalty": {
+                "value": 0,
+                "label": "Malus d'agilité dû à l'armure"
+            }
+        },
+        "npc": {
+            "templates": [
+                "background",
+                "resources"
+            ],
+            "type": "enemy",
+            "level": 1,
+            "description": "Un nouveau NPC",
+            "resources": {
+                "health": {
+                    "value": 10,
+                    "max": 10,
+                    "label": "Points de vie"
+                },
+                "shield": {
+                    "value": 0,
+                    "max": 0,
+                    "label": "Points de bouclier"
+                },
+                "mana": {
+                    "value": 0,
+                    "max": 0,
+                    "label": "Points de mana"
+                }
+            },
+            "acuite": {
+                "value": "3d4",
+                "label": "Acuité",
+                "bonus": 0
+            },
+            "pimpance": {
+                "value": "3d4",
+                "label": "Pimpance",
+                "bonus": 0
+            },
+            "martialite": {
+                "value": "3d4",
+                "label": "Martialité",
+                "bonus": 0
+            },
+            "arcane": {
+                "value": "2d4",
+                "label": "Arcane",
+                "bonus": 0
+            },
+            "attacks": [],
+            "skills": [],
+            "notes": ""
         }
     },
     "Item": {
@@ -191,13 +162,8 @@
             "equipment"
         ],
         "templates": {
-            "itemDescription": "its an item or a weapon",
-            "equipment": {
-                "name": "Équipement",
-                "img": "systems/voidHorizon/assets/icons/equipment.svg",
-                "system": {
-                    "description": ""
-                }
+            "itemDescription": {
+                "description": ""
             }
         },
         "outil": {
@@ -209,9 +175,11 @@
         },
         "A": {
             "damage": 0
+        },
+        "equipment": {
+            "templates": [
+                "itemDescription"
+            ]
         }
-    },
-    "styles": [
-        "styles/heros-sheet.css"
-    ]
+    }
 }
