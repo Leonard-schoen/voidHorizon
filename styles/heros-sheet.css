@@ -1,7 +1,7 @@
 /* ---------- Couleurs de faction ----------
    Valeurs par défaut, hors d'une fiche de héros. Sur une fiche, module/factions.js donne celles de la faction.
-   principale : titres, cadres, points de rang, boutons pleins / secondaire : boutons survolés, bonus */
-:root { --vh-principale: #800000; --vh-secondaire: #7a5200; }
+   principale : titres, cadres, points de rang, boutons pleins / secondaire : boutons survolés, bonus, traits sous les titres, onglets */
+:root { --vh-principale: #800000; --vh-secondaire: #7a5200; --vh-secondaire-texte: #7a5200; --vh-sur-secondaire: #ffffff; }
 
 /* débug */
 section.chat-sidebar{
@@ -2146,7 +2146,7 @@ textarea:focus {
 .vh-points b { width: 8px; height: 8px; border: 1.5px solid var(--vh-principale); border-radius: 50%; box-sizing: border-box; }
 .vh-points b.plein { background: var(--vh-principale); }
 .vh-bonus { min-width: 28px; font-size: 15px; font-weight: bold; text-align: right; }
-.vh-bonus.plus { color: var(--vh-secondaire); }
+.vh-bonus.plus { color: var(--vh-secondaire-texte); }
 .vh-bonus.moins { color: #b3261e; }
 .vh-bonus.nul { color: #6b675e; }
 .vh-carac .roll-buttons { grid-area: boutons; display: flex; flex-direction: column; gap: 4px; margin: 0; }
@@ -2184,7 +2184,7 @@ textarea:focus {
 .heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe) :is(i, span:last-child) { color: var(--ton); font-weight: 700; }
 .heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe) i { font-weight: 900; }
 .heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe):is(:hover, :focus-visible) { background: var(--vh-secondaire); border-color: var(--vh-secondaire); transform: none; filter: none; }
-.heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe):is(:hover, :focus-visible), .heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe):is(:hover, :focus-visible) :is(i, span) { color: white; }
+.heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe):is(:hover, :focus-visible), .heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe):is(:hover, :focus-visible) :is(i, span) { color: var(--vh-sur-secondaire); }
 
 /* ---------- Équipement (voir module/equipement.js) ---------- */
 .vh-equipement { container: equipement / inline-size; padding: 14px; background: rgba(255, 255, 255, 0.55); border: 1px solid var(--vh-principale); border-radius: 6px; }
@@ -2212,7 +2212,7 @@ textarea:focus {
 .vh-qualite.q3 { color: #1a56b0; }
 .vh-qualite.q4 { color: #6f2da8; }
 .vh-qualite.q5 { color: #a34700; }
-.vh-equipement .vh-effet { color: var(--vh-secondaire); font-weight: 600; }
+.vh-equipement .vh-effet { color: var(--vh-secondaire-texte); font-weight: 600; }
 .vh-objet-description { margin-top: 3px; color: #4a4740; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
 .vh-attaque { display: grid; gap: 4px; width: 140px; }
 .heros-sheet .vh-attaque button { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 26px; min-height: 0; margin: 0; padding: 0 8px; border: none; border-radius: 4px; box-shadow: none; color: white; font-size: 13px; font-weight: 600; line-height: 26px; white-space: nowrap; }
@@ -2259,12 +2259,19 @@ textarea:focus {
 
 /* ---------- Couleur secondaire de la faction : boutons survolés ---------- */
 /* Les boutons de défense gardent leurs couleurs : elles servent de code pour la défense du tour */
-.heros-sheet :is(.vh-ajouter, .tab-button:not(.active)):is(:hover, :focus-visible),
-.heros-sheet .vh-equipement .trait-form-actions button:is(:hover, :focus-visible) { background: var(--vh-secondaire); border-color: var(--vh-secondaire); color: white; transform: none; }
-.heros-sheet .tab-button:not(.active):is(:hover, :focus-visible) h2 { color: white; }
-.heros-sheet .vh-place:not(.on):hover:not(:disabled) { border-color: var(--vh-secondaire); color: var(--vh-secondaire); }
-.heros-sheet :is(.vh-objet-actions button, .vh-editer .toggle-edit-mode):is(:hover, :focus-visible) { background: none; color: var(--vh-secondaire); }
+.heros-sheet .vh-ajouter:is(:hover, :focus-visible),
+.heros-sheet .vh-equipement .trait-form-actions button:is(:hover, :focus-visible) { background: var(--vh-secondaire); border-color: var(--vh-secondaire); color: var(--vh-sur-secondaire); transform: none; }
+.heros-sheet .vh-place:not(.on):hover:not(:disabled) { border-color: var(--vh-secondaire); color: var(--vh-secondaire-texte); }
+.heros-sheet :is(.vh-objet-actions button, .vh-editer .toggle-edit-mode):is(:hover, :focus-visible) { background: none; color: var(--vh-secondaire-texte); }
 
 /* Bonus de défense, et filets rouges qui viennent de npc-sheet.css */
-.heros-sheet .bonus-value { border-color: color-mix(in srgb, var(--vh-secondaire) 40%, transparent); color: var(--vh-secondaire); }
+.heros-sheet .bonus-value { border-color: color-mix(in srgb, var(--vh-secondaire) 40%, transparent); color: var(--vh-secondaire-texte); }
 .heros-sheet .sheet-header { border-bottom-color: var(--vh-principale); }
+
+/* ---------- Couleur secondaire de la faction : traits sous les titres et onglets ---------- */
+.heros-sheet :is(.vh-identite, .vh-titre, .vh-vitalite .health-status, .traits-header) { border-bottom-color: var(--vh-secondaire); }
+.heros-sheet .tab-buttons { border-color: var(--vh-secondaire); }
+.heros-sheet .tab-buttons .tab-button { background: rgba(255, 255, 255, 0.55); border-color: var(--vh-secondaire); color: var(--vh-secondaire-texte); transform: none; }
+.heros-sheet .tab-buttons .tab-button:not(.active):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--vh-secondaire) 18%, white); }
+.heros-sheet .tab-buttons .tab-button.active { background: var(--vh-secondaire); color: var(--vh-sur-secondaire); }
+.heros-sheet .tab-buttons .tab-button h2 { color: inherit; }

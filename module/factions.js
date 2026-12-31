@@ -3,23 +3,25 @@
  *
  * Tout ce qui dépend de la faction d'un héros part de cette table : la liste déroulante, le blason et les couleurs.
  *
- *  - principale   titres, cadres, points de rang, boutons pleins, onglet actif
- *  - secondaire   boutons survolés et bonus
+ *  - principale   titres, cadres, points de rang, boutons pleins
+ *  - secondaire   boutons survolés, bonus, traits sous les titres, onglets Équipement / Traits / Compétences
  *
  * Changer une couleur : modifier la ligne, c'est tout.
  * Ajouter une faction : ajouter une ligne, et déposer le blason dans assets/crests/<clé>.png.
  * La clé (à gauche) est enregistrée dans les personnages : ne pas la renommer.
  *
- * Choisir des couleurs assez foncées : elles servent de texte sur le parchemin et de fond sous du texte blanc.
+ * La principale doit être assez foncée : elle sert de texte sur le parchemin et de fond sous du texte blanc.
  * voidHorizonFactions.verifier() dans la console (F12) signale celles qui sont trop claires.
+ * La secondaire est libre : si elle est claire (un jaune), les textes sont ajustés tout seuls (voir getFaction).
  *
- * Les couleurs arrivent dans le CSS par deux variables posées sur la fiche (voir heros-sheet.html) :
- *   var(--vh-principale) et var(--vh-secondaire). Leurs valeurs par défaut sont en haut de heros-sheet.css.
+ * Les couleurs arrivent dans le CSS par des variables posées sur la fiche (voir heros-sheet.html) :
+ *   --vh-principale, --vh-secondaire (traits, fonds), --vh-secondaire-texte (textes), --vh-sur-secondaire (texte
+ *   posé sur un fond secondaire). Leurs valeurs par défaut sont en haut de heros-sheet.css.
  */
 
 const FACTIONS = {
     "caradoc":        { nom: "Compagnie Caradoc", principale: "#000000", secondaire: "#cfc421" },
-    "sauvignon":      { nom: "Sauvignon",         principale: "#1d1ac9", secondaire: "#cfc421" },
+    "sauvignon":      { nom: "Sauvignon",         principale: "#201e7c", secondaire: "#cfc421" },
     "banniere-rouge": { nom: "Bannière rouge",    principale: "#a31515", secondaire: "#3b3b45" },
     "banniere-verte": { nom: "Bannière verte",    principale: "#1f5a32", secondaire: "#7a5200" },
     "caradocce":      { nom: "Caradocce",         principale: "#7a3412", secondaire: "#1f5560" },
@@ -33,8 +35,8 @@ const getCle = actor => {
     return FACTIONS[cle] ? cle : PAR_DEFAUT;
 };
 
-/** Faction d'un héros : { cle, nom, principale, secondaire }. */
-export const getFaction = actor => ({ cle: getCle(actor), ...FACTIONS[getCle(actor)] });
+const PARCHEMIN = "#dcdad0"; // beige moyen du fond de la fiche
+const LISIBLE = 4.5;         // contraste minimum recommandé pour un texte
 
 /** Contraste entre deux couleurs, de 1 (identiques) à 21 (noir sur blanc). En dessous de 4.5, un texte se lit mal. */
 function contraste(a, b) {
@@ -47,11 +49,33 @@ function contraste(a, b) {
     return (clair + 0.05) / (fonce + 0.05);
 }
 
-/** Lisibilité de chaque couleur sur le parchemin (beige moyen). Affiche un tableau dans la console. */
-export function verifier(fond = "#dcdad0") {
+/** Même teinte, assombrie juste assez pour se lire sur le parchemin. Inchangée si elle est déjà lisible. */
+function assombrir(hex) {
+    let couleur = hex;
+    while (contraste(couleur, PARCHEMIN) < LISIBLE) {
+        couleur = "#" + [1, 3, 5].map(i => Math.floor(parseInt(couleur.slice(i, i + 2), 16) * 0.95).toString(16).padStart(2, "0")).join("");
+    }
+    return couleur;
+}
+
+/** Faction d'un héros : { cle, nom, principale, secondaire, secondaireTexte, surSecondaire }. */
+export function getFaction(actor) {
+    const cle = getCle(actor);
+    const faction = FACTIONS[cle];
+    return {
+        cle, ...faction,
+        secondaireTexte: assombrir(faction.secondaire),
+        // Texte sur un fond secondaire : blanc s'il se lit, sinon la couleur principale, sinon presque noir
+        surSecondaire: ["#ffffff", faction.principale].find(c => contraste(c, faction.secondaire) >= LISIBLE) ?? "#1a1a1a"
+    };
+}
+
+/** Lisibilité de chaque couleur sur le parchemin. Affiche un tableau dans la console. */
+export function verifier() {
     const lignes = Object.values(FACTIONS).flatMap(f => ["principale", "secondaire"].map(role => {
-        const note = contraste(f[role], fond);
-        return { faction: f.nom, role, couleur: f[role], contraste: note.toFixed(1), avis: note >= 4.5 ? "ok" : "trop claire" };
+        const note = contraste(f[role], PARCHEMIN);
+        const avis = note >= LISIBLE ? "ok" : role === "secondaire" ? `ok, textes en ${assombrir(f[role])}` : "trop claire";
+        return { faction: f.nom, role, couleur: f[role], contraste: note.toFixed(1), avis };
     }));
     console.table(lignes);
     return lignes;
