@@ -43,6 +43,14 @@
                 <div class="resources-section">
                     <h3>Ressources</h3>
                     <div class="resources-grid">
+                        <!-- Classe d'armure : fixe, un PNJ ne lance pas de défense -->
+                        <div class="resource-item">
+                            <label>Classe d'armure</label>
+                            <div class="resource-inputs">
+                                <input type="number" name="system.defense.value" value="{{actor.system.defense.value}}"/>
+                            </div>
+                        </div>
+
                         <!-- Points de Vie -->
                         <div class="resource-item">
                             <label>Points de Vie</label>

@@ -2575,4 +2575,13 @@ textarea:focus {
     }
 }
 
-
+/* Attaque et défense : chat et fiche (voir module/defense.js) */
+.vh-combat { margin-top: 6px; border-top: 1px solid rgba(128, 128, 128, 0.5); padding-top: 6px; }
+.vh-cible { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 4px; }
+.vh-boutons { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
+.vh-boutons .vh-bouton { flex: 1 1 45%; width: auto; min-height: 30px; margin: 0; white-space: nowrap; }
+.vh-resultat { font-weight: bold; }
+.vh-resultat.touche { color: #c0392b; }
+.vh-resultat.rate { color: #2e8b57; }
+.vh-detail { font-size: 0.9em; opacity: 0.8; margin: 2px 0; }
+.vh-garde-fiche { display: block; font-size: 0.8em; font-weight: bold; color: #2e8b57; }

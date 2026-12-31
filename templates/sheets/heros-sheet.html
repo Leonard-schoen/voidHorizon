@@ -1036,6 +1036,9 @@ Degré de Martialité: {{#if (eq system.martialite.value "2d4")}}1{{else if (eq 
 Type d'Armure: {{#if (eq actor.system.armor.type "tissu")}}+0{{else if (eq actor.system.armor.type "legere")}}+2{{else if (eq actor.system.armor.type "lourde")}}+4{{else if (eq actor.system.armor.type "blindee")}}+8{{else}}+0{{/if}}
 Total: {{getTotalResistance actor}}">
                                         <span class="resistance-value">{{getTotalResistance actor}}</span>
+                                        {{#with (getGarde actor)}}
+                                        <span class="vh-garde-fiche" data-combat="{{combat}}" data-round="{{round}}">🛡 {{valeur}} ce tour ({{nom}})</span>
+                                        {{/with}}
                                         <div class="resistance-breakdown hidden">
                                             <div class="resistance-source">
                                                 <span class="source-label">Constitution (×2):</span>
@@ -1115,12 +1118,11 @@ Total: {{getTotalResistance actor}}">
                                             title="Lancer un dé de blocage (jet de martialité unsafe + bonus de blocage + jet de qualité du bouclier + bonus du bouclier)">
                                             <i class="fas fa-shield-alt"></i> Blocage
                                         </button>
-                                        {{else}}
+                                        {{/if}}
                                         <button type="button" class="resistance-roll-btn parade" data-action="parade"
                                             title="Lancer un dé de parade (jet de martialité unsafe + bonus de parade)">
                                             <i class="fas fa-hand-paper"></i> Parade
                                         </button>
-                                        {{/if}}
                                     </div>
                                 </div>
                             </div>

@@ -1,0 +1,373 @@
+/**
+ * DÉFENSE ET CLASSE D'ARMURE (C.A.)
+ *
+ * Règle : la première fois qu'un héros est attaqué dans un tour (= un round),
+ * il peut tenter une esquive, une parade ou un blocage. Le résultat du jet
+ * REMPLACE sa C.A. (en mieux ou en pire) jusqu'à la fin du round.
+ *
+ * Où sont les données :
+ *  - actor.flags.voidHorizon.garde      la défense en cours { valeur, type, combat, round }
+ *  - message.flags.voidHorizon.attaque  sur la carte d'attaque { total, cibles }
+ *  - message.flags.voidHorizon.reponse  sur la carte de défense { resolutions }
+ *
+ * Rien n'est effacé en fin de round : une garde dont le numéro de round n'est
+ * plus celui du combat est simplement ignorée (voir getGarde).
+ *
+ * Pour débugger, dans la console (F12), avec un token sélectionné :
+ *   voidHorizonDefense.calculerCA(_token.actor)   C.A. de base
+ *   voidHorizonDefense.getCA(_token.actor)        C.A. appliquée maintenant
+ *   voidHorizonDefense.getGarde(_token.actor)     défense en cours, ou null
+ */
+
+const ID = "voidHorizon";
+
+/* ---------------------------- Réglages ---------------------------- */
+
+const DEGRES = { "2d4": 1, "3d4": 2, "4d4": 3, "5d4": 4, "6d4": 5, "7d4": 6 };
+const DES_UNSAFE = { "2d4": "1d12", "3d4": "1d16", "4d4": "1d20", "5d4": "1d24", "6d4": "1d28", "7d4": "1d32" };
+const DES_QUALITE = { "0": "1d4", "1": "1d6", "2": "1d8", "3": "1d10", "4": "1d12", "5": "1d20" };
+
+// Effet du type d'armure sur la C.A. : bonus, puis malus d'agilité et de martialité
+const ARMURES = {
+    tissu:   { bonus: 0, agilite: 0,  martialite: 0 },
+    legere:  { bonus: 2, agilite: 4,  martialite: 2 },
+    lourde:  { bonus: 4, agilite: 8,  martialite: 4 },
+    blindee: { bonus: 8, agilite: 16, martialite: 8 }
+};
+
+const DEFENSES = {
+    dodge:  { nom: "Esquive", icone: "fa-running",    stat: "agilite",    label: "Agilité",    bonus: "bonusEsquive" },
+    parade: { nom: "Parade",  icone: "fa-hand-paper", stat: "martialite", label: "Martialité", bonus: "bonusParade" },
+    block:  { nom: "Blocage", icone: "fa-shield-alt", stat: "martialite", label: "Martialité", bonus: "bonusBlocage" }
+};
+
+/* ------------------------------ Calculs ------------------------------ */
+
+function bonusTraits(actor, cible) {
+    return Object.values(actor.system.traits ?? {})
+        .filter(t => t?.bonusTarget === cible)
+        .reduce((somme, t) => somme + (parseInt(t.bonusValue) || 0), 0);
+}
+
+function getBoucliers(actor) {
+    const armes = actor.system.weapons ?? {};
+    return [armes.primary, armes.secondary].filter(a => a?.type === "shield");
+}
+
+/** C.A. de base, sans défense active. C'est la seule formule du système. */
+export function calculerCA(actor) {
+    const s = actor.system;
+    if (actor.type === "npc") return parseInt(s.defense?.value ?? 10) || 0;
+    const constitution = (parseInt(s.constitution?.value) || 0) + bonusTraits(actor, "constitution");
+    const armure = ARMURES[s.armor?.type] ?? ARMURES.tissu;
+    return constitution * 2
+        + (DEGRES[s.agilite?.value] ?? 1) - armure.agilite
+        + (DEGRES[s.martialite?.value] ?? 1) - armure.martialite
+        + armure.bonus;
+}
+
+/** Round en cours du combat auquel participe l'acteur, ou null hors combat. */
+export function getTour(actor) {
+    const combat = game.combats?.find(c => c.started && c.combatants.some(p => p.actor?.uuid === actor.uuid));
+    return combat ? { combat: combat.id, round: combat.round } : null;
+}
+
+const memeTour = (a, b) => (a?.combat ?? null) === (b?.combat ?? null) && (a?.round ?? null) === (b?.round ?? null);
+
+/** Défense active ce round, ou null. */
+export function getGarde(actor) {
+    const garde = actor?.flags?.[ID]?.garde;
+    const tour = actor && getTour(actor);
+    return garde && tour && memeTour(garde, tour) ? garde : null;
+}
+
+/** C.A. à appliquer maintenant : la défense du round si elle existe, sinon la base. */
+export function getCA(actor) {
+    return getGarde(actor)?.valeur ?? calculerCA(actor);
+}
+
+// À égalité, l'attaque touche.
+const estTouche = (total, ca) => total >= ca;
+
+function defensesPossibles(actor) {
+    return getBoucliers(actor).length ? ["dodge", "parade", "block"] : ["dodge", "parade"];
+}
+
+function formuleDefense(actor, type) {
+    const def = DEFENSES[type];
+    const valeur = actor.system[def.stat]?.value || "2d4";
+    const morceaux = [DES_UNSAFE[valeur] ?? valeur];
+    const bonus = bonusTraits(actor, def.bonus);
+    if (bonus > 0) morceaux.push(bonus);
+    if (type === "block") {
+        const boucliers = getBoucliers(actor);
+        if (boucliers.length) morceaux.push(DES_QUALITE[boucliers[0].rank] ?? "1d4");
+        const bonusBouclier = boucliers.reduce((somme, b) => somme + (parseInt(b.bonus) || 0), 0);
+        if (bonusBouclier > 0) morceaux.push(bonusBouclier);
+    }
+    return morceaux.join(" + ");
+}
+
+/* ------------------------------ Attaque ------------------------------ */
+
+/**
+ * Données à joindre à la carte d'attaque, à partir des tokens ciblés (touche T).
+ * Le résultat est fixé tout de suite pour un PNJ ou un héros déjà en défense.
+ * Sinon la cible reste « en attente » et la carte affiche les boutons.
+ */
+export function preparerAttaque(total) {
+    const cibles = [...(game.user.targets ?? [])].filter(t => t.actor).map(token => {
+        const actor = token.actor;
+        const cible = { token: token.document.uuid, acteur: actor.uuid, nom: token.name, tour: getTour(actor) };
+        if (actor.type === "npc" || getGarde(actor)) {
+            cible.ca = getCA(actor);
+            cible.touche = estTouche(total, cible.ca);
+        }
+        return cible;
+    });
+    return { [ID]: { attaque: { total, cibles } } };
+}
+
+/** Résultat d'une attaque sur une cible, ou null si la cible n'a pas encore répondu. */
+function trouverResultat(message, cible) {
+    if (cible.touche !== undefined) return cible;
+    for (const m of game.messages) {
+        const r = m.flags?.[ID]?.reponse?.resolutions?.find(r => r.attaque === message.id && r.token === cible.token);
+        if (r) return r;
+    }
+    return null;
+}
+
+/** Attaques de ce round qui attendent encore une réponse de cet acteur. */
+function attaquesEnAttente(actor, tour) {
+    const liste = [];
+    if (!tour) return liste;
+    for (const message of game.messages) {
+        const attaque = message.flags?.[ID]?.attaque;
+        for (const cible of attaque?.cibles ?? []) {
+            if (cible.acteur !== actor.uuid || !memeTour(cible.tour, tour)) continue;
+            if (!trouverResultat(message, cible)) liste.push({ message, cible, total: attaque.total });
+        }
+    }
+    return liste;
+}
+
+/* ------------------------------ Défense ------------------------------ */
+
+const enCours = new Set(); // évite les doubles clics
+
+const resoudre = ({ message, cible, total }, ca) =>
+    ({ attaque: message.id, token: cible.token, nom: cible.nom, total, ca, touche: estTouche(total, ca) });
+
+const htmlResultats = resolutions => resolutions.map(r =>
+    `<p class="vh-resultat ${r.touche ? "touche" : "rate"}">Attaque à ${r.total} : <strong>${r.touche ? "Touché" : "Raté"}</strong></p>`
+).join("");
+
+/**
+ * Lance une défense. En combat, le résultat devient la C.A. jusqu'à la fin du round.
+ * @param {Actor} actor
+ * @param {string} type      "dodge", "parade" ou "block"
+ * @param {object} [origine] L'attaque à laquelle on répond, si on vient du chat
+ */
+export async function defendre(actor, type, origine = null) {
+    const def = DEFENSES[type];
+    if (!def || enCours.has(actor.uuid)) return;
+    if (getGarde(actor)) {
+        ui.notifications.warn(`${actor.name} s'est déjà défendu ce tour-ci (C.A. ${getGarde(actor).valeur}).`);
+        return;
+    }
+    enCours.add(actor.uuid);
+    try {
+        const tour = getTour(actor);
+        const formule = formuleDefense(actor, type);
+        const roll = new Roll(formule);
+        await roll.evaluate();
+
+        if (tour) await actor.setFlag(ID, "garde", { valeur: roll.total, type, ...tour });
+
+        // Un seul jet répond à toutes les attaques en attente de ce round
+        const attaques = tour ? attaquesEnAttente(actor, tour) : (origine ? [origine] : []);
+        const resolutions = attaques.map(a => resoudre(a, roll.total));
+
+        const de = roll.dice[0];
+        const resultat = de?.results[0]?.result;
+        let critique = "";
+        if (resultat === 1) critique = '<p class="critical-failure">💥 <strong>ÉCHEC CRITIQUE!</strong></p>';
+        else if (resultat === de?.faces) critique = '<p class="critical-success">⭐ <strong>RÉUSSITE CRITIQUE!</strong></p>';
+
+        await ChatMessage.create({
+            speaker: ChatMessage.getSpeaker({ actor }),
+            sound: CONFIG.sounds.dice,
+            content: `
+                <div class="resistance-roll-result vh-defense">
+                    <h3><i class="fas ${def.icone}"></i> ${def.nom} : ${roll.total}</h3>
+                    ${critique}
+                    ${htmlResultats(resolutions)}
+                    <p class="vh-detail">${def.label} : ${formule}</p>
+                    ${tour ? `<p class="vh-detail">C.A. ${roll.total} jusqu'à la fin du tour</p>` : ""}
+                </div>`,
+            flags: { [ID]: { reponse: { resolutions } } }
+        });
+    } catch (error) {
+        console.error("voidHorizon | Erreur pendant la défense :", error);
+        ui.notifications.error("La défense n'a pas pu être lancée (détail dans la console, F12).");
+    } finally {
+        enCours.delete(actor.uuid);
+    }
+}
+
+/** Ne pas se défendre : l'attaque est comparée à la C.A. actuelle, la défense reste disponible. */
+async function encaisser(actor, origine) {
+    if (enCours.has(actor.uuid)) return;
+    enCours.add(actor.uuid);
+    try {
+        const ca = getCA(actor);
+        const resolutions = [resoudre(origine, ca)];
+        await ChatMessage.create({
+            speaker: ChatMessage.getSpeaker({ actor }),
+            content: `<div class="resistance-roll-result vh-defense"><h3>Encaisse (C.A. ${ca})</h3>${htmlResultats(resolutions)}</div>`,
+            flags: { [ID]: { reponse: { resolutions } } }
+        });
+    } finally {
+        enCours.delete(actor.uuid);
+    }
+}
+
+/* ------------------------ Affichage dans le chat ------------------------ */
+
+function creer(tag, classe, texte) {
+    const el = document.createElement(tag);
+    if (classe) el.className = classe;
+    if (texte !== undefined) el.textContent = texte;
+    return el;
+}
+
+function creerBouton(icone, texte, action) {
+    const bouton = creer("button", "vh-bouton");
+    bouton.type = "button";
+    bouton.append(creer("i", `fas ${icone}`), ` ${texte}`);
+    bouton.addEventListener("click", async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const freres = bouton.parentElement.querySelectorAll("button");
+        freres.forEach(b => b.disabled = true);
+        try { await action(); } finally { freres.forEach(b => b.disabled = false); }
+    });
+    return bouton;
+}
+
+/** Bloc ajouté sous une carte d'attaque : une ligne par cible. */
+function creerBloc(message) {
+    const attaque = message.flags[ID].attaque;
+    const bloc = creer("div", "vh-combat");
+    if (!attaque.cibles?.length) {
+        bloc.append(creer("p", "vh-detail", "Aucune cible : cible un token (touche T) avant d'attaquer."));
+        return bloc;
+    }
+    for (const cible of attaque.cibles) {
+        const ligne = creer("div", "vh-cible");
+        const actor = fromUuidSync(cible.token)?.actor;
+        const resultat = trouverResultat(message, cible);
+        ligne.append(creer("strong", "", cible.nom));
+
+        if (resultat) {
+            // Le chiffre n'est montré qu'au propriétaire, pour ne pas dévoiler la C.A. des PNJ
+            const ca = actor?.isOwner ? ` (C.A. ${resultat.ca})` : "";
+            ligne.append(creer("span", `vh-resultat ${resultat.touche ? "touche" : "rate"}`, (resultat.touche ? "Touché" : "Raté") + ca));
+        } else if (!actor?.isOwner) {
+            ligne.append(creer("span", "vh-detail", "choisit sa défense…"));
+        } else {
+            const origine = { message, cible, total: attaque.total };
+            const boutons = creer("div", "vh-boutons");
+            // Plus de jet si le round est passé ou si la défense du round est déjà faite
+            if (memeTour(cible.tour, getTour(actor)) && !getGarde(actor)) {
+                for (const type of defensesPossibles(actor)) {
+                    boutons.append(creerBouton(DEFENSES[type].icone, DEFENSES[type].nom, () => defendre(actor, type, origine)));
+                }
+            }
+            boutons.append(creerBouton("fa-user", `Encaisser (C.A. ${getCA(actor)})`, () => encaisser(actor, origine)));
+            ligne.append(boutons);
+        }
+        bloc.append(ligne);
+    }
+    return bloc;
+}
+
+function rafraichirCarte(id) {
+    const message = game.messages.get(id);
+    if (!message?.flags?.[ID]?.attaque) return;
+    document.querySelectorAll(`[data-message-id="${id}"] .vh-combat`).forEach(el => el.replaceWith(creerBloc(message)));
+}
+
+function rafraichirCartes() {
+    const ids = new Set([...document.querySelectorAll("[data-message-id] .vh-combat")]
+        .map(el => el.closest("[data-message-id]").dataset.messageId));
+    ids.forEach(rafraichirCarte);
+}
+
+/* ------------------------ Affichage sur les tokens ------------------------ */
+
+function majBadge(token) {
+    const garde = token.actor ? getGarde(token.actor) : null;
+    let badge = token._vhGarde;
+    if (badge?.destroyed) badge = token._vhGarde = null;
+    if (!garde) {
+        if (badge) badge.visible = false;
+        return;
+    }
+    if (!badge) {
+        const Texte = foundry.canvas.containers.PreciseText;
+        const style = Texte.getTextStyle({ fontSize: 28, fill: "#ffffff", stroke: "#000000", strokeThickness: 5 });
+        badge = token._vhGarde = token.addChild(new Texte("", style));
+        badge.eventMode = "none";
+    }
+    badge.text = `🛡 ${garde.valeur}`;
+    badge.position.set(2, 2);
+    badge.visible = true;
+}
+
+function majBadges() {
+    if (canvas?.ready) canvas.tokens.placeables.forEach(majBadge);
+}
+
+/** Retire des fiches ouvertes les défenses des rounds passés. */
+function majFiches() {
+    document.querySelectorAll(".vh-garde-fiche").forEach(el => {
+        const combat = game.combats.get(el.dataset.combat);
+        if (!combat || combat.round !== Number(el.dataset.round)) el.remove();
+    });
+}
+
+function toutRafraichir() {
+    majBadges();
+    majFiches();
+    rafraichirCartes();
+}
+
+/* ------------------------------ Hooks ------------------------------ */
+
+Hooks.once("init", () => {
+    Handlebars.registerHelper("getGarde", actor => {
+        const garde = getGarde(actor);
+        return garde ? { ...garde, nom: DEFENSES[garde.type]?.nom } : null;
+    });
+});
+
+// Foundry v13 : html est un élément DOM natif (plus un objet jQuery)
+Hooks.on("renderChatMessageHTML", (message, html) => {
+    if (!message.flags?.[ID]?.attaque) return;
+    (html.querySelector(".message-content") ?? html).append(creerBloc(message));
+});
+
+Hooks.on("createChatMessage", message => {
+    message.flags?.[ID]?.reponse?.resolutions?.forEach(r => rafraichirCarte(r.attaque));
+});
+
+Hooks.on("refreshToken", majBadge);
+Hooks.on("canvasReady", majBadges);
+for (const hook of ["updateActor", "updateActorDelta", "updateCombat", "deleteCombat", "createCombatant", "deleteCombatant"]) {
+    Hooks.on(hook, toutRafraichir);
+}
+
+// Les fiches sont aussi chargées en scripts classiques : elles passent par cette variable globale
+globalThis.voidHorizonDefense = { calculerCA, getCA, getGarde, getTour, preparerAttaque, defendre };

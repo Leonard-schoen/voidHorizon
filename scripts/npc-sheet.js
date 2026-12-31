@@ -466,8 +466,7 @@ class NpcSheet extends ActorSheet {
                 user: game.user.id,
                 speaker: ChatMessage.getSpeaker({ actor: this.actor }),
                 content: await this._renderAttackRoll(attack, roll, result, resultText),
-                type: CONST.CHAT_MESSAGE_TYPES.ROLL,
-                roll: roll,
+                flags: voidHorizonDefense.preparerAttaque(total),
                 sound: CONFIG.sounds.dice
             };
             

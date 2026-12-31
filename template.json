@@ -113,6 +113,10 @@
             "type": "enemy",
             "level": 1,
             "description": "Un nouveau NPC",
+            "defense": {
+                "value": 10,
+                "label": "Classe d'armure"
+            },
             "resources": {
                 "health": {
                     "value": 10,
