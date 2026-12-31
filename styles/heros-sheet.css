@@ -2147,10 +2147,6 @@ textarea:focus {
 .vh-carac .roll-buttons { grid-area: boutons; display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .vh-carac .roll-dice-btn { flex: 1 1 0; display: flex; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; height: 26px; min-height: 26px; margin: 0; padding: 0 8px; border: none; box-shadow: none; font-size: 13px; font-weight: 600; line-height: 26px; white-space: nowrap; }
 .vh-carac .roll-dice-btn i { margin: 0; font-size: 12px; }
-.vh-carac .roll-dice-btn.safe { background: #2f7d36; }
-.vh-carac .roll-dice-btn.unsafe { background: #c0281d; }
-.vh-carac .roll-dice-btn:hover { transform: none; filter: brightness(1.15); }
-.vh-carac .safe-range, .vh-carac .unsafe-range { font-weight: 400; }
 /* Mouvement, sur une ligne et toute la largeur, au-dessus des cartes et du cadre Défense */
 .vh-mouvement { display: flex; align-items: baseline; gap: 6px; width: 100%; margin: 0 0 -8px; color: #800000; font-size: 14px; }
 .vh-mouvement span:first-of-type { font-weight: bold; }
@@ -2173,6 +2169,17 @@ textarea:focus {
 @container caracs (max-width: 570px) {
     .vh-carac { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tete bonus" "boutons boutons"; gap: 6px; }
 }
+
+/* ---------- Boutons Prudent / Risqué : caractéristiques, armes, compétences ---------- */
+/* Les deux couleurs se règlent ici. Seuls l'icône et les chiffres sont colorés, le bouton se remplit au survol */
+.heros-sheet { --vh-prudent: #3d6343; --vh-risque: #8f2f22; }
+.heros-sheet :is(.vh-carac, .vh-attaque) button.safe { --ton: var(--vh-prudent); }
+.heros-sheet :is(.vh-carac, .vh-attaque) button.unsafe { --ton: var(--vh-risque); }
+.heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe) { background: rgba(255, 255, 255, 0.4); border: 1px solid color-mix(in srgb, var(--ton) 45%, transparent); border-radius: 4px; box-shadow: none; color: #3a3731; font-weight: 500; line-height: 24px; text-shadow: none; transition: background 0.15s, color 0.15s; }
+.heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe) :is(i, span:last-child) { color: var(--ton); font-weight: 700; }
+.heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe) i { font-weight: 900; }
+.heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe):is(:hover, :focus-visible) { background: var(--ton); border-color: var(--ton); transform: none; filter: none; }
+.heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe):is(:hover, :focus-visible), .heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe):is(:hover, :focus-visible) :is(i, span) { color: white; }
 
 /* ---------- Équipement (voir module/equipement.js) ---------- */
 .vh-equipement { container: equipement / inline-size; padding: 14px; background: rgba(255, 255, 255, 0.55); border: 1px solid #800000; border-radius: 6px; }
@@ -2205,11 +2212,7 @@ textarea:focus {
 .vh-objet-description { margin-top: 3px; color: #4a4740; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
 .vh-attaque { display: grid; gap: 4px; width: 140px; }
 .heros-sheet .vh-attaque button { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 26px; min-height: 0; margin: 0; padding: 0 8px; border: none; border-radius: 4px; box-shadow: none; color: white; font-size: 13px; font-weight: 600; line-height: 26px; white-space: nowrap; }
-.heros-sheet .vh-attaque button.safe { background: #2f7d36; }
-.heros-sheet .vh-attaque button.unsafe { background: #c0281d; }
-.heros-sheet .vh-attaque button:hover { transform: none; filter: brightness(1.15); }
 .heros-sheet .vh-attaque button i { margin: 0; font-size: 12px; }
-.vh-attaque span:last-child { font-weight: 400; }
 .vh-objet-actions { grid-column: -2 / -1; grid-row: 1; justify-self: end; display: flex; gap: 2px; }
 .vh-equipement .traits-header { margin-bottom: 10px; padding-bottom: 6px; border-bottom-width: 1px; }
 .heros-sheet .vh-ajouter { width: auto; height: 28px; min-height: 0; margin: 0; padding: 0 10px; background: #800000; border: none; border-radius: 4px; box-shadow: none; color: white; font-size: 13px; font-weight: 600; line-height: 28px; white-space: nowrap; }
