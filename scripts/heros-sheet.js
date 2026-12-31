@@ -1,3 +1,4 @@
+// À l'écran, « safe » s'appelle « Prudent » et « unsafe » « Risqué ».
 // À l'écran, le mana s'appelle « Énergie ». Le nom « mana » reste dans le code et les données,
 // pour ne pas perdre les valeurs des personnages existants.
 // Mana de base selon le degré d'Arcane : 2 au départ, +2 par degré.
@@ -13,9 +14,17 @@ const MANA_PAR_ARCANE = {
 // Nom affiché pour chaque cible de bonus d'un trait
 const NOMS_BONUS = {
     martialite: "Martialité", pimpance: "Pimpance", acuite: "Acuité", arcane: "Arcane", agilite: "Agilité",
-    armor: "Armure", constitution: "Constitution", mana: "Énergie", resistance: "Résistance",
+    armor: "Armure", constitution: "Constitution", mana: "Énergie", mouvement: "Mouvement (cases)", resistance: "Résistance",
     bonusEsquive: "Esquive", bonusBlocage: "Blocage", bonusParade: "Parade"
 };
+
+/** Somme des traits qui visent une cible (« Bonus sur » dans le formulaire). */
+const bonusTraits = (actor, cible) => Object.values(actor.system.traits ?? {})
+    .reduce((total, t) => total + (t?.bonusTarget === cible ? parseInt(t.bonusValue) || 0 : 0), 0);
+
+/** Somme d'un bonus permanent porté par les compétences : "manaBonus" ou "mouvementBonus". */
+const bonusCompetences = (actor, champ) => Object.values(actor.system.skills ?? {})
+    .reduce((total, c) => total + (parseInt(c?.[champ]) || 0), 0);
 
 /**
  * Mana maximum = base selon l'Arcane + traits « Mana » + bonus de mana des compétences.
@@ -23,11 +32,7 @@ const NOMS_BONUS = {
  */
 function getManaMax(actor, arcane = actor.system.arcane?.value) {
     const base = MANA_PAR_ARCANE[arcane] ?? MANA_PAR_ARCANE["2d4"];
-    const traits = Object.values(actor.system.traits ?? {})
-        .reduce((total, t) => total + (t?.bonusTarget === "mana" ? parseInt(t.bonusValue) || 0 : 0), 0);
-    const competences = Object.values(actor.system.skills ?? {})
-        .reduce((total, c) => total + (parseInt(c?.manaBonus) || 0), 0);
-    return Math.max(0, base + traits + competences);
+    return Math.max(0, base + bonusTraits(actor, "mana") + bonusCompetences(actor, "manaBonus"));
 }
 
 // Caractéristiques, dans l'ordre d'affichage. Les six noms vont du rang 1 (2d4) au rang 6 (7d4).
@@ -40,16 +45,39 @@ const CARACTERISTIQUES = {
     arcane:     { nom: "Arcane",     rangs: ["Insensible", "Eveillé", "Novice", "Initié", "Maître", "Archimage"] }
 };
 const DES_RANG = ["2d4", "3d4", "4d4", "5d4", "6d4", "7d4"];
-const MALUS_ARMURE_AGILITE = { tissu: 0, legere: -4, lourde: -8, blindee: -16 };
+
+// Types d'armure : boucliers donnés, effet sur les jets d'Agilité, effet sur le mouvement en mètres (1 case = 1.5m).
+// C'est le seul endroit où régler ces valeurs : calculs, textes et bulles d'aide en découlent.
+const ARMURES = {
+    tissu:   { nom: "Tissu",   boucliers: 0, agilite: 2,  mouvement: 3 },
+    legere:  { nom: "Légère",  boucliers: 1, agilite: 0,  mouvement: 1.5 },
+    lourde:  { nom: "Lourde",  boucliers: 2, agilite: -2, mouvement: -1.5 },
+    blindee: { nom: "Blindée", boucliers: 4, agilite: -5, mouvement: -3 }
+};
+// Mouvement en mètres, avant l'effet de l'armure. La base est choisie pour que le plus lent
+// (rang 1 en blindée : 9 - 3) arrive juste au minimum de 6m, soit 4 cases.
+const MOUVEMENT_BASE = 9;       // rang 1 d'Agilité
+const MOUVEMENT_PAR_RANG = 1.5; // une case de plus par rang
+const MOUVEMENT_MIN = 6;
+const METRES_PAR_CASE = 1.5;
+const getArmure = actor => ARMURES[actor.system.armor?.type] ?? ARMURES.tissu;
 const signe = n => (n < 0 ? `${n}` : `+${n}`);
+
+/** Mouvement en mètres : rang d'Agilité + armure + bonus en cases des traits et compétences. */
+function getMouvement(actor, agilite = actor.system.agilite?.value) {
+    const rang = Math.max(1, DES_RANG.indexOf(agilite) + 1);
+    const armure = actor.system.armor ? getArmure(actor).mouvement : 0; // les PNJ n'ont pas d'armure
+    const cases = bonusTraits(actor, "mouvement") + bonusCompetences(actor, "mouvementBonus");
+    const total = MOUVEMENT_BASE + (rang - 1) * MOUVEMENT_PAR_RANG + armure + cases * METRES_PAR_CASE;
+    return Math.max(MOUVEMENT_MIN, total);
+}
 
 /** Tout ce qu'une carte de caractéristique affiche : rang, bonus et plages de dés. */
 function getCaracteristique(actor, cle) {
     const { nom, rangs } = CARACTERISTIQUES[cle];
     const rang = Math.max(1, DES_RANG.indexOf(actor.system[cle]?.value) + 1);
-    const traits = Object.values(actor.system.traits ?? {})
-        .reduce((total, t) => total + (t?.bonusTarget === cle ? parseInt(t.bonusValue) || 0 : 0), 0);
-    const armure = cle === "agilite" ? MALUS_ARMURE_AGILITE[actor.system.armor?.type] ?? 0 : 0;
+    const traits = bonusTraits(actor, cle);
+    const armure = cle === "agilite" ? getArmure(actor).agilite : 0;
     const bonus = traits + armure;
     const plage = (min, max) => `${Math.max(1, min + bonus)}-${Math.max(1, max + bonus)}`;
     return {
@@ -65,6 +93,10 @@ function getCaracteristique(actor, cle) {
         options: rangs.map((n, i) => ({ nom: n, rang: i + 1, de: DES_RANG[i], choisi: i + 1 === rang, atteint: i < rang }))
     };
 }
+
+// Pour module/defense.js, et pour vérifier un calcul dans la console :
+// voidHorizonFiche.getMouvement(_token.actor)
+globalThis.voidHorizonFiche = { getArmure, getMouvement, getManaMax, getCaracteristique };
 
 class HeroSheet extends foundry.appv1.sheets.ActorSheet {
     /** @override */
@@ -84,11 +116,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         // Données de l'acteur et du système
         data.dtypes = ["String", "Number", "Boolean"];
 
-        // Vérification de sécurité pour s'assurer que les helpers sont toujours disponibles
-        if (!data.helpers) {
-            data.helpers = {};
-        }
-
         // Préparation des données pour le template
         this._prepareItems(data);
         
@@ -106,10 +133,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             data.actor.system.resources.armorDamage = { value: 0 };
         }
         
-        // S'assurer que le malus d'agilité dû à l'armure existe
-        if (!data.actor.system.armorAgilityPenalty) {
-            data.actor.system.armorAgilityPenalty = { value: 0 };
-        }
         
         // S'assurer que le mana existe et est initialisé avec la valeur maximale
         if (!data.actor.system.mana) {
@@ -212,390 +235,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         }
         
         // Ajouter les helpers pour le template
-        // Vérification de sécurité pour s'assurer que data.helpers existe
-        if (!data.helpers) {
-            data.helpers = {};
-        }
-        
-        data.helpers = {
-            getSelectedText: (value, type) => {
-                try {
-                    // Helper getSelectedText appelé
-                    const mappings = {
-                        martialite: {
-                            "2d4": "Incompétent",
-                            "3d4": "Combatif",
-                            "4d4": "Soldat",
-                            "5d4": "Expérimenté",
-                            "6d4": "Vétéran",
-                            "7d4": "Légende"
-                        },
-                        pimpance: {
-                            "2d4": "Tâche",
-                            "3d4": "Pas top",
-                            "4d4": "Honnête",
-                            "5d4": "Beau",
-                            "6d4": "Splendide",
-                            "7d4": "Ramirez"
-                        },
-                        acuite: {
-                            "2d4": "Aveugle",
-                            "3d4": "Distrait",
-                            "4d4": "Alerte",
-                            "5d4": "Vif",
-                            "6d4": "Clairvoyant",
-                            "7d4": "Fulgurant"
-                        },
-                        arcane: {
-                            "2d4": "Insensible",
-                            "3d4": "Eveillé",
-                            "4d4": "Novice",
-                            "5d4": "Initié",
-                            "6d4": "Maître",
-                            "7d4": "Archimage"
-                        },
-                        agilite: {
-                            "2d4": "Gourd",
-                            "3d4": "Raide",
-                            "4d4": "Ordinaire",
-                            "5d4": "Adroit",
-                            "6d4": "Leste",
-                            "7d4": "Félin"
-                        },
-                        // Support pour les compétences avec les nouveaux niveaux
-                        skill: {
-                            "2d4": "Novice",
-                            "3d4": "Compagnon",
-                            "4d4": "Maître"
-                        }
-                    };
-                    
-                    // Si c'est une compétence, utiliser le mapping skill
-                    if (type === 'skill' || type === 'martialite' || type === 'agilite' || type === 'acuite' || type === 'pimpance' || type === 'arcane') {
-                        const result = mappings[type]?.[value] || value;
-                        return result;
-                    }
-                    
-                    // Fallback pour les autres types
-                    return value;
-                } catch (error) {
-                    console.warn("Erreur dans getSelectedText:", error);
-                    return value || "?";
-                }
-            },
-            // Helper pour obtenir la formule de dé en mode unsafe
-            getUnsafeFormula: (safeValue) => {
-                const safeToUnsafe = {
-                    "2d4": "1d12",  // Degré 1: 2d4 max=8, donc 1d8+4=1d12
-                    "3d4": "1d16",  // Degré 2: 3d4 max=12, donc 1d12+4=1d16
-                    "4d4": "1d20",  // Degré 3: 4d4 max=16, donc 1d16+4=1d20
-                    "5d4": "1d24",  // Degré 4: 5d4 max=20, donc 1d20+4=1d24
-                    "6d4": "1d28",  // Degré 5: 6d4 max=24, donc 1d24+4=1d28
-                    "7d4": "1d32"   // Degré 6: 7d4 max=28, donc 1d28+4=1d32
-                };
-                return safeToUnsafe[safeValue] || safeValue;
-            },
-            // Helper pour obtenir la plage des dés en mode Safe
-            getSafeRange: (safeValue, actor) => {
-                try {
-                    // Vérifier que safeValue est défini
-                    if (!safeValue) return "?";
-                    
-                    const rangeMap = {
-                        "2d4": { min: 2, max: 8 },   // 2d4: min=2, max=8
-                        "3d4": { min: 3, max: 12 },  // 3d4: min=3, max=12
-                        "4d4": { min: 4, max: 16 },  // 4d4: min=4, max=16
-                        "5d4": { min: 5, max: 20 },  // 5d4: min=5, max=20
-                        "6d4": { min: 6, max: 24 },  // 6d4: min=6, max=24
-                        "7d4": { min: 7, max: 28 }   // 7d4: min=7, max=28
-                    };
-                    
-                    const range = rangeMap[safeValue];
-                    if (!range) return "?";
-                    
-                    // Calculer le bonus total de la caractéristique
-                    let totalBonus = 0;
-                    
-                    // Déterminer le nom de la caractéristique basé sur la valeur
-                    let statName = null;
-                    if (actor && actor.system) {
-                        if (actor.system.martialite && actor.system.martialite.value === safeValue) statName = 'martialite';
-                        else if (actor.system.agilite && actor.system.agilite.value === safeValue) statName = 'agilite';
-                        else if (actor.system.acuite && actor.system.acuite.value === safeValue) statName = 'acuite';
-                        else if (actor.system.pimpance && actor.system.pimpance.value === safeValue) statName = 'pimpance';
-                        else if (actor.system.arcane && actor.system.arcane.value === safeValue) statName = 'arcane';
-                    }
-                    
-                    // Bonus de trait
-                    if (actor && actor.system && actor.system.traitBonuses && statName) {
-                        const traitBonus = actor.system.traitBonuses[statName] || 0;
-                        totalBonus += traitBonus;
-                    }
-                    
-                    // Malus d'agilité dû à l'armure (seulement pour l'agilité)
-                    if (statName === 'agilite') {
-                        try {
-                            if (actor.system.armor && actor.system.armor.type) {
-                                const penaltyMap = {
-                                    'tissu': 0,      // Pas de malus
-                                    'legere': -4,    // Malus de 4
-                                    'lourde': -8,    // Malus de 8
-                                    'blindee': -16   // Malus de 16
-                                };
-                                const armorPenalty = penaltyMap[actor.system.armor.type] || 0;
-                                totalBonus += armorPenalty;
-                            }
-                        } catch (e) {
-                            console.warn("Erreur lors du calcul du malus d'agilité:", e);
-                        }
-                    }
-                    
-                    // Appliquer le bonus total aux ranges
-                    const adjustedMin = Math.max(1, range.min + totalBonus);
-                    const adjustedMax = Math.max(1, range.max + totalBonus);
-                    
-                    // Si pas de bonus, retourner la range normale
-                    if (totalBonus === 0) {
-                        return `${range.min}-${range.max}`;
-                    }
-                    
-                    // Sinon, retourner la range avec bonus
-                    return `${adjustedMin}-${adjustedMax}`;
-                } catch (error) {
-                    console.warn("Erreur dans getSafeRange:", error);
-                    return "?";
-                }
-            },
-            // Helper pour obtenir la plage des dés en mode Unsafe
-            getUnsafeRange: (safeValue, actor) => {
-                try {
-                    // Vérifier que safeValue est défini
-                    if (!safeValue) return "?";
-                    
-                    const rangeMap = {
-                        "2d4": { min: 1, max: 12 },  // 1d12: min=1, max=12
-                        "3d4": { min: 1, max: 16 },  // 1d16: min=1, max=16
-                        "4d4": { min: 1, max: 20 },  // 1d20: min=1, max=20
-                        "5d4": { min: 1, max: 24 },  // 1d24: min=1, max=24
-                        "6d4": { min: 1, max: 28 },  // 1d28: min=1, max=28
-                        "7d4": { min: 1, max: 32 }   // 1d32: min=1, max=32
-                    };
-                    
-                    const range = rangeMap[safeValue];
-                    if (!range) return "?";
-                    
-                    // Calculer le bonus total de la caractéristique
-                    let totalBonus = 0;
-                    
-                    // Déterminer le nom de la caractéristique basé sur la valeur
-                    let statName = null;
-                    if (actor && actor.system) {
-                        if (actor.system.martialite && actor.system.martialite.value === safeValue) statName = 'martialite';
-                        else if (actor.system.agilite && actor.system.agilite.value === safeValue) statName = 'agilite';
-                        else if (actor.system.acuite && actor.system.acuite.value === safeValue) statName = 'acuite';
-                        else if (actor.system.pimpance && actor.system.pimpance.value === safeValue) statName = 'pimpance';
-                        else if (actor.system.arcane && actor.system.arcane.value === safeValue) statName = 'arcane';
-                    }
-                    
-                    // Bonus de trait
-                    if (actor && actor.system && actor.system.traitBonuses && statName) {
-                        const traitBonus = actor.system.traitBonuses[statName] || 0;
-                        totalBonus += traitBonus;
-                    }
-                    
-                    // Malus d'agilité dû à l'armure (seulement pour l'agilité)
-                    if (statName === 'agilite') {
-                        try {
-                            if (actor.system.armor && actor.system.armor.type) {
-                                const penaltyMap = {
-                                    'tissu': 0,      // Pas de malus
-                                    'legere': -4,    // Malus de 4
-                                    'lourde': -8,    // Malus de 8
-                                    'blindee': -16   // Malus de 16
-                                };
-                                const armorPenalty = penaltyMap[actor.system.armor.type] || 0;
-                                totalBonus += armorPenalty;
-                            }
-                        } catch (e) {
-                            console.warn("Erreur lors du calcul du malus d'agilité:", e);
-                        }
-                    }
-                    
-                    // Appliquer le bonus total aux ranges
-                    const adjustedMin = Math.max(1, range.min + totalBonus);
-                    const adjustedMax = Math.max(1, range.max + totalBonus);
-                    
-                    // Si pas de bonus, retourner la range normale
-                    if (totalBonus === 0) {
-                        return `${range.min}-${range.max}`;
-                    }
-                    
-                    // Sinon, retourner la range avec bonus
-                    return `${adjustedMin}-${adjustedMax}`;
-                } catch (error) {
-                    console.warn("Erreur dans getUnsafeRange:", error);
-                    return "?";
-                }
-            },
-            // Nouveau helper pour afficher le total des bonus d'une caractéristique
-            getTotalBonus: (statName, actor) => {
-                try {
-                    if (!actor || !actor.system) return "+0";
-                    
-                    let totalBonus = 0;
-                    
-                    // Bonus de trait
-                    if (actor.system.traitBonuses && actor.system.traitBonuses[statName]) {
-                        const traitBonus = actor.system.traitBonuses[statName] || 0;
-                        totalBonus += traitBonus;
-                    }
-                    
-                    // Malus d'agilité dû à l'armure (seulement pour l'agilité)
-                    if (statName === 'agilite' && actor.system.armor && actor.system.armor.type) {
-                        const penaltyMap = { 'tissu': 0, 'legere': -4, 'lourde': -8, 'blindee': -16 };
-                        const armorPenalty = penaltyMap[actor.system.armor.type] || 0;
-                        totalBonus += armorPenalty;
-                    }
-                    
-                    // Retourner le bonus formaté
-                    if (totalBonus > 0) {
-                        return `+${totalBonus}`;
-                    } else if (totalBonus < 0) {
-                        return `${totalBonus}`;
-                    } else {
-                        return "+0";
-                    }
-                } catch (error) {
-                    console.warn("Erreur dans getTotalBonus:", error);
-                    return "+0";
-                }
-            },
-            // Helper pour obtenir le malus d'agilité basé sur le type d'armure
-            getAgilityPenalty: (actor) => {
-                try {
-                    if (!actor || !actor.system) return 0;
-                    const armorType = actor.system.armor?.type || 'tissu';
-                    const penaltyMap = {
-                        'tissu': 0,      // Pas de malus
-                        'legere': -4,    // Malus de 4
-                        'lourde': -8,    // Malus de 8
-                        'blindee': -16   // Malus de 16
-                    };
-                    return penaltyMap[armorType] || 0;
-                } catch (e) {
-                    console.warn("Erreur lors du calcul du malus d'agilité:", e);
-                    return 0;
-                }
-            }
-        };
-        
         data.isReadOnly = true; // Ajout d'un flag pour indiquer que nous sommes en mode lecture
-        
-        // Vérification finale de sécurité pour s'assurer que tous les helpers sont disponibles
-        if (!data.helpers.getSelectedText) {
-            console.warn("Helper getSelectedText manquant, création d'urgence");
-            data.helpers.getSelectedText = (value, type) => {
-                try {
-                    const mappings = {
-                        martialite: { "2d4": "Incompétent", "3d4": "Combatif", "4d4": "Soldat", "5d4": "Expérimenté", "6d4": "Vétéran", "7d4": "Légende" },
-                        pimpance: { "2d4": "Tâche", "3d4": "Pas top", "4d4": "Honnête", "5d4": "Beau", "6d4": "Splendide", "7d4": "Ramirez" },
-                        acuite: { "2d4": "Aveugle", "3d4": "Distrait", "4d4": "Alerte", "5d4": "Vif", "6d4": "Clairvoyant", "7d4": "Fulgurant" },
-                        arcane: { "2d4": "Insensible", "3d4": "Eveillé", "4d4": "Novice", "5d4": "Initié", "6d4": "Maître", "7d4": "Archimage" },
-                        agilite: { "2d4": "Challengé", "3d4": "Lourdeau", "4d4": "Bien", "5d4": "Rapide", "6d4": "Très rapide", "7d4": "Très très rapide" },
-                        skill: { "2d4": "Novice", "3d4": "Compagnon", "4d4": "Maître" }
-                    };
-                    return mappings[type]?.[value] || value || "?";
-                } catch (error) {
-                    console.warn("Erreur dans getSelectedText d'urgence:", error);
-                    return value || "?";
-                }
-            };
-        }
-        
-        if (!data.helpers.getTotalBonus) {
-            console.warn("Helper getTotalBonus manquant, création d'urgence");
-            data.helpers.getTotalBonus = (statName, actor) => {
-                try {
-                    if (!actor || !actor.system) return "+0";
-                    let totalBonus = 0;
-                    if (actor.system.traitBonuses && actor.system.traitBonuses[statName]) {
-                        totalBonus += actor.system.traitBonuses[statName] || 0;
-                    }
-                    if (statName === 'agilite' && actor.system.armor && actor.system.armor.type) {
-                        const penaltyMap = { 'tissu': 0, 'legere': -4, 'lourde': -8, 'blindee': -16 };
-                        totalBonus += penaltyMap[actor.system.armor.type] || 0;
-                    }
-                    if (totalBonus > 0) return `+${totalBonus}`;
-                    if (totalBonus < 0) return `${totalBonus}`;
-                    return "+0";
-                } catch (error) {
-                    console.warn("Erreur dans getTotalBonus d'urgence:", error);
-                    return "+0";
-                }
-            };
-        }
-        
-        if (!data.helpers.getSafeRange) {
-            console.warn("Helper getSafeRange manquant, création d'urgence");
-            data.helpers.getSafeRange = (safeValue, actor) => {
-                try {
-                    if (!safeValue) return "?";
-                    const rangeMap = { "2d4": { min: 2, max: 8 }, "3d4": { min: 3, max: 12 }, "4d4": { min: 4, max: 16 }, "5d4": { min: 5, max: 20 }, "6d4": { min: 6, max: 24 }, "7d4": { min: 7, max: 28 } };
-                    const range = rangeMap[safeValue];
-                    if (!range) return "?";
-                    return `${range.min}-${range.max}`;
-                } catch (error) {
-                    console.warn("Erreur dans getSafeRange d'urgence:", error);
-                    return "?";
-                }
-            };
-        }
-        
-        if (!data.helpers.getUnsafeRange) {
-            console.warn("Helper getUnsafeRange manquant, création d'urgence");
-            data.helpers.getUnsafeRange = (safeValue, actor) => {
-                try {
-                    if (!safeValue) return "?";
-                    const rangeMap = { "2d4": { min: 1, max: 12 }, "3d4": { min: 1, max: 16 }, "4d4": { min: 1, max: 20 }, "5d4": { min: 1, max: 24 }, "6d4": { min: 1, max: 28 }, "7d4": { min: 1, max: 32 } };
-                    const range = rangeMap[safeValue];
-                    if (!range) return "?";
-                    return `${range.min}-${range.max}`;
-                } catch (error) {
-                    console.warn("Erreur dans getUnsafeRange d'urgence:", error);
-                    return "?";
-                }
-            };
-        }
-        
-        if (!data.helpers.getUnsafeFormula) {
-            console.warn("Helper getUnsafeFormula manquant, création d'urgence");
-            data.helpers.getUnsafeFormula = (safeValue) => {
-                try {
-                    const safeToUnsafe = {
-                        "2d4": "1d12", "3d4": "1d16", "4d4": "1d20", "5d4": "1d24", "6d4": "1d28", "7d4": "1d32"
-                    };
-                    return safeToUnsafe[safeValue] || safeValue;
-                } catch (error) {
-                    console.warn("Erreur dans getUnsafeFormula d'urgence:", error);
-                    return safeValue || "?";
-                }
-            };
-        }
-        
-        if (!data.helpers.getAgilityPenalty) {
-            console.warn("Helper getAgilityPenalty manquant, création d'urgence");
-            data.helpers.getAgilityPenalty = (actor) => {
-                try {
-                    if (!actor || !actor.system) return 0;
-                    const armorType = actor.system.armor?.type || 'tissu';
-                    const penaltyMap = { 'tissu': 0, 'legere': -4, 'lourde': -8, 'blindee': -16 };
-                    return penaltyMap[armorType] || 0;
-                } catch (error) {
-                    console.warn("Erreur dans getAgilityPenalty d'urgence:", error);
-                    return 0;
-                }
-            };
-        }
         
         return data;
     }
@@ -1369,39 +1009,16 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     _getArmorTypeBonus() {
-        const armorType = this.actor.system.armor?.type || 'tissu';
-        const bonusMap = {
-            'tissu': 0,
-            'legere': 1,
-            'lourde': 2,
-            'blindee': 4
-        };
-        return bonusMap[armorType] || 0;
+        return getArmure(this.actor).boucliers;
     }
 
     /**
-     * Calcule le malus d'agilité basé sur le type d'armure et le met à jour dans le système
-     * @returns {number} - Malus d'agilité (négatif)
+     * Effet de l'armure sur les jets d'Agilité (bonus ou malus)
+     * @returns {number}
      * @private
      */
     _getAgilityPenalty() {
-        const armorType = this.actor.system.armor?.type || 'tissu';
-        const penaltyMap = {
-            'tissu': 0,      // Pas de malus
-            'legere': -4,    // Malus de 4
-            'lourde': -8,    // Malus de 8
-            'blindee': -16   // Malus de 16
-        };
-        const penalty = penaltyMap[armorType] || 0;
-        
-        // Mettre à jour la variable système si elle a changé
-        if (this.actor.system.armorAgilityPenalty?.value !== penalty) {
-            this.actor.update({
-                'system.armorAgilityPenalty.value': penalty
-            });
-        }
-        
-        return penalty;
+        return getArmure(this.actor).agilite;
     }
     
 
@@ -1481,17 +1098,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
                         
                         // Malus d'agilité dû à l'armure (seulement pour l'agilité)
                         if (statName === 'agilite') {
-                            const armorType = this.actor.system.armor?.type;
-                            if (armorType) {
-                                const armorPenalties = {
-                                    'tissu': 0,
-                                    'legere': -4,
-                                    'lourde': -8,
-                                    'blindee': -16
-                                };
-                                const armorPenalty = armorPenalties[armorType] || 0;
-                                totalBonus += armorPenalty;
-                            }
+                            totalBonus += this._getAgilityPenalty();
                         }
                         
                         // Bonus de l'arme
@@ -2382,6 +1989,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         this.element.find('#skill-characteristic-input').val('');
         this.element.find('#skill-mastery-input').val('2d4');
         this.element.find('#skill-mana-input').val('');
+        this.element.find('#skill-mouvement-input').val('');
         
         // Changer le titre et le bouton de sauvegarde
         formContainer.find('h4').text('Nouvelle compétence');
@@ -2406,6 +2014,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         const characteristic = this.element.find('#skill-characteristic-input').val();
         const mastery = this.element.find('#skill-mastery-input').val();
         const manaBonus = parseInt(this.element.find('#skill-mana-input').val()) || 0;
+        const mouvementBonus = parseInt(this.element.find('#skill-mouvement-input').val()) || 0;
         const isEdit = this.element.find('#skill-save-btn').attr('data-edit-skill-id');
         
         // Validation des champs
@@ -2428,7 +2037,8 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
                 description: description,
                 characteristic: characteristic,
                 mastery: mastery,
-                manaBonus: manaBonus
+                manaBonus: manaBonus,
+                mouvementBonus: mouvementBonus
             };
             
             console.log('Données de la compétence:', skillData);
@@ -2493,6 +2103,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         this.element.find('#skill-characteristic-input').val('');
         this.element.find('#skill-mastery-input').val('2d4');
         this.element.find('#skill-mana-input').val('');
+        this.element.find('#skill-mouvement-input').val('');
     }
 
     /**
@@ -2530,6 +2141,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         this.element.find('#skill-characteristic-input').val(skill.characteristic);
         this.element.find('#skill-mastery-input').val(skill.mastery);
         this.element.find('#skill-mana-input').val(skill.manaBonus || '');
+        this.element.find('#skill-mouvement-input').val(skill.mouvementBonus || '');
         
         // Changer le titre et le bouton de sauvegarde
         formContainer.find('h4').text('Modifier la compétence');
@@ -2690,13 +2302,12 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             }
         }
         
-        // Malus d'armure pour l'agilité
-        if (characteristic === 'agilite' && this.actor.system.armor && this.actor.system.armor.type) {
-            const penaltyMap = { 'tissu': 0, 'legere': -4, 'lourde': -8, 'blindee': -16 };
-            const armorPenalty = penaltyMap[this.actor.system.armor.type] || 0;
-            if (armorPenalty < 0) {
-                totalBonus += armorPenalty;
-                bonusDetails.push(`${armorPenalty} armure`);
+        // Effet de l'armure sur l'Agilité
+        if (characteristic === 'agilite') {
+            const armure = this._getAgilityPenalty();
+            if (armure !== 0) {
+                totalBonus += armure;
+                bonusDetails.push(`${signe(armure)} armure`);
             }
         }
         
@@ -2716,11 +2327,11 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
                 "7d4": "1d32"
             };
             diceFormula = unsafeMap[characteristicValue] || characteristicValue;
-            rollMode = 'Unsafe';
+            rollMode = 'Risqué';
         } else {
             // Mode Safe : caractéristique (safe) + bonus + maîtrise
             diceFormula = characteristicValue;
-            rollMode = 'Safe';
+            rollMode = 'Prudent';
         }
         
         // Ajouter le bonus et la maîtrise à la formule
@@ -3291,7 +2902,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
     _displayRollResult(rollData, stat, isUnsafe) {
         const statName = this._getStatName(stat);
         const statLabel = this._getStatLabel(stat, this.actor.system[stat]?.value || "2d4");
-        const modeLabel = isUnsafe ? "Unsafe" : "Safe";
+        const modeLabel = isUnsafe ? "Risqué" : "Prudent";
         const formula = rollData.roll.formula;
         const baseResult = rollData.baseResult;
         const traitBonus = rollData.traitBonus;
@@ -3329,7 +2940,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
                                     <p><strong>Formule:</strong> ${formula}</p>
                                     <p><strong>Résultat des dés:</strong> <span class="roll-base">${baseResult}</span></p>
                                     ${traitBonus > 0 ? `<p><strong>Bonus de trait:</strong> <span class="roll-bonus">+${traitBonus}</span></p>` : ''}
-                                    ${rollData.agilityPenalty < 0 ? `<p><strong>Malus d'armure:</strong> <span class="roll-penalty">${rollData.agilityPenalty}</span></p>` : ''}
+                                    ${rollData.agilityPenalty !== 0 ? `<p><strong>Armure:</strong> <span class="${rollData.agilityPenalty < 0 ? "roll-penalty" : "roll-bonus"}">${signe(rollData.agilityPenalty)}</span></p>` : ''}
                                     ${stat === 'agilite' && (baseResult + traitBonus + rollData.agilityPenalty) < 1 ? `<p><strong>Note:</strong> <span class="roll-note">Résultat ramené à 1 (minimum possible)</span></p>` : ''}
                                     <p><strong>Résultat final:</strong> <span class="roll-total">${finalResult}</span></p>
                                 </div>
@@ -3413,12 +3024,12 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             if (rollMode === "safe") {
                 // Mode Safe : utiliser les dés de base
                 characteristicDiceToRoll = characteristicDice;
-                modeLabel = "Safe";
+                modeLabel = "Prudent";
                 diceForCritical = characteristicDice; // Utiliser les dés de base pour les critiques
             } else {
                 // Mode Unsafe : transformer les dés
                 characteristicDiceToRoll = this._calculateDiceFormula(characteristicDice, true);
-                modeLabel = "Unsafe";
+                modeLabel = "Risqué";
                 diceForCritical = characteristicDiceToRoll; // Utiliser les dés unsafe pour les critiques
             }
             
@@ -3464,7 +3075,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
                         ${criticalMessage}
                         <p><strong>Mode:</strong> ${modeLabel}</p>
                         <p><strong>Caractéristique:</strong> ${characteristicName} (${rollMode === "safe" ? characteristicDice : characteristicDiceToRoll})</p>
-                        <p><strong>Résultat caractéristique:</strong> ${characteristicRollData.baseResult} + bonus traits ${characteristicRollData.traitBonus} + malus agilité ${characteristicRollData.agilityPenalty} = <strong>${characteristicRollData.finalResult}</strong></p>
+                        <p><strong>Résultat caractéristique:</strong> ${characteristicRollData.baseResult} + bonus traits ${characteristicRollData.traitBonus} ${characteristicRollData.agilityPenalty ? `, armure ${signe(characteristicRollData.agilityPenalty)}` : ''} = <strong>${characteristicRollData.finalResult}</strong></p>
                         <p><strong>Qualité:</strong> ${weaponQualityDice} = <strong>${qualityRoll.total}</strong></p>
                         ${weaponBonus > 0 ? `<p><strong>Bonus d'arme:</strong> +${weaponBonus}</p>` : ''}
                         <p><strong>Résultat total:</strong> ${characteristicRollData.finalResult} + ${qualityRoll.total} + ${weaponBonus} = <strong>${totalResult}</strong></p>
@@ -3853,7 +3464,7 @@ function registerHeroSheet() {
                  Handlebars.registerHelper('getTotalArmor', function(actor) {
             const baseArmor = parseInt(actor.system.resources?.armor?.value) || 0;
             const traitBonus = parseInt(actor.system.traitBonuses?.armor) || 0;
-            const equipmentBonus = getArmorTypeBonus(actor);
+            const equipmentBonus = getArmure(actor).boucliers;
             
             // Calculer le bonus des boucliers d'armes
             let shieldBonus = 0;
@@ -3867,30 +3478,6 @@ function registerHeroSheet() {
             // Armure totale = base + équipement + traits + boucliers
             return baseArmor + equipmentBonus + traitBonus + shieldBonus;
         });
-
-         // Fonction helper pour calculer le bonus d'armure basé sur le type
-         function getArmorTypeBonus(actor) {
-             const armorType = actor.system.armor?.type || 'tissu';
-             const bonusMap = {
-                 'tissu': 0,
-                 'legere': 1,
-                 'lourde': 2,
-                 'blindee': 4
-             };
-             return bonusMap[armorType] || 0;
-         }
-
-         // Fonction helper pour calculer le malus d'agilité basé sur le type d'armure
-         function getAgilityPenalty(actor) {
-             const armorType = actor.system.armor?.type || 'tissu';
-             const penaltyMap = {
-                 'tissu': 0,      // Pas de malus
-                 'legere': -4,    // Malus de 4
-                 'lourde': -8,    // Malus de 8
-                 'blindee': -16   // Malus de 16
-             };
-             return penaltyMap[armorType] || 0;
-         }
 
         // Mana maximum (Arcane + traits + compétences)
         Handlebars.registerHelper('getCaracteristiques', actor => Object.keys(CARACTERISTIQUES).map(cle => getCaracteristique(actor, cle)));
@@ -3910,239 +3497,14 @@ function registerHeroSheet() {
             return obj[key] || 0;
         });
 
-        // Helper pour obtenir la formule de dé en mode unsafe
-        Handlebars.registerHelper('getUnsafeFormula', function(safeValue) {
-            const safeToUnsafe = {
-                "2d4": "1d12",  // Degré 1: 2d4 max=8, donc 1d8+4=1d12
-                "3d4": "1d16",  // Degré 2: 3d4 max=12, donc 1d12+4=1d16
-                "4d4": "1d20",  // Degré 3: 4d4 max=16, donc 1d16+4=1d20
-                "5d4": "1d24",  // Degré 4: 5d4 max=20, donc 1d20+4=1d24
-                "6d4": "1d28",  // Degré 5: 6d4 max=24, donc 1d24+4=1d28
-                "7d4": "1d32"   // Degré 6: 7d4 max=28, donc 1d28+4=1d32
-            };
-            return safeToUnsafe[safeValue] || safeValue;
-        });
-
-        // Helper pour obtenir la range des dés en mode Safe avec bonus
-        Handlebars.registerHelper('getSafeRange', function(safeValue, actor) {
-            if (!safeValue) return "?";
-            
-            const rangeMap = {
-                "2d4": { min: 2, max: 8 },
-                "3d4": { min: 3, max: 12 },
-                "4d4": { min: 4, max: 16 },
-                "5d4": { min: 5, max: 20 },
-                "6d4": { min: 6, max: 24 },
-                "7d4": { min: 7, max: 28 }
-            };
-            
-            const range = rangeMap[safeValue];
-            if (!range) return "?";
-            
-            // Calculer les bonus totaux
-            let totalBonus = 0;
-            let agilityPenalty = 0;
-            let bonusDetails = [];
-            
-            if (actor && actor.system) {
-                // Bonus de traits
-                if (actor.system.traitBonuses) {
-                    if (actor.system.agilite && actor.system.agilite.value === safeValue) {
-                        const traitBonus = actor.system.traitBonuses.agilite || 0;
-                        if (traitBonus > 0) {
-                            totalBonus += traitBonus;
-                            bonusDetails.push(`+${traitBonus} trait`);
-                        }
-                        
-                        // Malus d'agilité dû à l'armure
-                        if (actor.system.armor && actor.system.armor.type) {
-                            const penaltyMap = { 'tissu': 0, 'legere': -4, 'lourde': -8, 'blindee': -16 };
-                            agilityPenalty = penaltyMap[actor.system.armor.type] || 0;
-                            if (agilityPenalty < 0) {
-                                bonusDetails.push(`${agilityPenalty} armure`);
-                            }
-                        }
-                    } else if (actor.system.martialite && actor.system.martialite.value === safeValue) {
-                        const traitBonus = actor.system.traitBonuses.martialite || 0;
-                        if (traitBonus > 0) {
-                            totalBonus += traitBonus;
-                            bonusDetails.push(`+${traitBonus} trait`);
-                        }
-                    } else if (actor.system.acuite && actor.system.acuite.value === safeValue) {
-                        const traitBonus = actor.system.traitBonuses.acuite || 0;
-                        if (traitBonus > 0) {
-                            totalBonus += traitBonus;
-                            bonusDetails.push(`+${traitBonus} trait`);
-                        }
-                    } else if (actor.system.pimpance && actor.system.pimpance.value === safeValue) {
-                        const traitBonus = actor.system.traitBonuses.pimpance || 0;
-                        if (traitBonus > 0) {
-                            totalBonus += traitBonus;
-                            bonusDetails.push(`+${traitBonus} trait`);
-                        }
-                    } else if (actor.system.arcane && actor.system.arcane.value === safeValue) {
-                        const traitBonus = actor.system.traitBonuses.arcane || 0;
-                        if (traitBonus > 0) {
-                            totalBonus += traitBonus;
-                            bonusDetails.push(`+${traitBonus} trait`);
-                        }
-                    }
-                }
-            }
-            
-            // Appliquer les bonus et malus
-            const adjustedMin = Math.max(1, range.min + totalBonus + agilityPenalty);
-            const adjustedMax = Math.max(1, range.max + totalBonus + agilityPenalty);
-            
-            // Afficher le range avec les bonus si il y en a
-            if (bonusDetails.length > 0) {
-                return `${adjustedMin}-${adjustedMax} (${bonusDetails.join(', ')})`;
-            } else {
-                return `${adjustedMin}-${adjustedMax}`;
-            }
-        });
-
-        // Helper pour obtenir la range des dés en mode Unsafe avec bonus
-        Handlebars.registerHelper('getUnsafeRange', function(safeValue, actor) {
-            if (!safeValue) return "?";
-            
-            const rangeMap = {
-                "2d4": { min: 1, max: 12 },
-                "3d4": { min: 1, max: 16 },
-                "4d4": { min: 1, max: 20 },
-                "5d4": { min: 1, max: 24 },
-                "6d4": { min: 1, max: 28 },
-                "7d4": { min: 1, max: 32 }
-            };
-            
-            const range = rangeMap[safeValue];
-            if (!range) return "?";
-            
-            // Même logique de bonus que pour getSafeRange
-            let totalBonus = 0;
-            let agilityPenalty = 0;
-            let bonusDetails = [];
-            
-            if (actor && actor.system) {
-                if (actor.system.traitBonuses) {
-                    if (actor.system.agilite && actor.system.agilite.value === safeValue) {
-                        const traitBonus = actor.system.traitBonuses.agilite || 0;
-                        if (traitBonus > 0) {
-                            totalBonus += traitBonus;
-                            bonusDetails.push(`+${traitBonus} trait`);
-                        }
-                        
-                        if (actor.system.armor && actor.system.armor.type) {
-                            const penaltyMap = { 'tissu': 0, 'legere': -4, 'lourde': -8, 'blindee': -16 };
-                            agilityPenalty = penaltyMap[actor.system.armor.type] || 0;
-                            if (agilityPenalty < 0) {
-                                bonusDetails.push(`${agilityPenalty} armure`);
-                            }
-                        }
-                    } else if (actor.system.martialite && actor.system.martialite.value === safeValue) {
-                        const traitBonus = actor.system.traitBonuses.martialite || 0;
-                        if (traitBonus > 0) {
-                            totalBonus += traitBonus;
-                            bonusDetails.push(`+${traitBonus} trait`);
-                        }
-                    } else if (actor.system.acuite && actor.system.acuite.value === safeValue) {
-                        const traitBonus = actor.system.traitBonuses.acuite || 0;
-                        if (traitBonus > 0) {
-                            totalBonus += traitBonus;
-                            bonusDetails.push(`+${traitBonus} trait`);
-                        }
-                    } else if (actor.system.pimpance && actor.system.pimpance.value === safeValue) {
-                        const traitBonus = actor.system.traitBonuses.pimpance || 0;
-                        if (traitBonus > 0) {
-                            totalBonus += traitBonus;
-                            bonusDetails.push(`+${traitBonus} trait`);
-                        }
-                    } else if (actor.system.arcane && actor.system.arcane.value === safeValue) {
-                        const traitBonus = actor.system.traitBonuses.arcane || 0;
-                        if (traitBonus > 0) {
-                            totalBonus += traitBonus;
-                            bonusDetails.push(`+${traitBonus} trait`);
-                        }
-                    }
-                }
-            }
-            
-            const adjustedMin = Math.max(1, range.min + totalBonus + agilityPenalty);
-            const adjustedMax = Math.max(1, range.max + totalBonus + agilityPenalty);
-            
-            if (bonusDetails.length > 0) {
-                return `${adjustedMin}-${adjustedMax} (${bonusDetails.join(', ')})`;
-            } else {
-                return `${adjustedMin}-${adjustedMax}`;
-            }
-        });
-
-        // Helper pour calculer la résistance du personnage
-
-        // Helper pour calculer le mouvement disponible
-        Handlebars.registerHelper('getMovementAvailable', function(agiliteValue, actor) {
-            // Mapper les valeurs de dés aux degrés d'agilité
-            const agiliteDegreeMap = {
-                "2d4": 1,   // Challengé
-                "3d4": 2,   // Lourdeau
-                "4d4": 3,   // Bien
-                "5d4": 4,   // Rapide
-                "6d4": 5,   // Très rapide
-                "7d4": 6    // Très très rapide
-            };
-
-            const degree = agiliteDegreeMap[agiliteValue] || 1;
-            let movement = (degree * 1.5) + 1.5;
-
-            // Appliquer le malus d'armure si l'acteur est fourni
-            if (actor && actor.system && actor.system.armor) {
-                const armorType = actor.system.armor.type || "tissu";
-                const armorPenaltyMap = {
-                    "tissu": 0,      // Malus = 0m
-                    "legere": 1.5,   // Malus = 1.5m
-                    "lourde": 3,     // Malus = 3m
-                    "blindee": 4.5   // Malus = 4.5m
-                };
-                const armorPenalty = armorPenaltyMap[armorType] || 0;
-                movement -= armorPenalty;
-            }
-
-            return Math.max(6, movement).toFixed(1); // Mouvement minimum de 6m (4 cases)
-        });
-
-        // Helper pour calculer le nombre de cases de mouvement (1 case = 1.5m)
-        Handlebars.registerHelper('getMovementSquares', function(agiliteValue, actor) {
-            // Mapper les valeurs de dés aux degrés d'agilité
-            const agiliteDegreeMap = {
-                "2d4": 1,   // Challengé
-                "3d4": 2,   // Lourdeau
-                "4d4": 3,   // Bien
-                "5d4": 4,   // Rapide
-                "6d4": 5,   // Très rapide
-                "7d4": 6    // Très très rapide
-            };
-
-            const degree = agiliteDegreeMap[agiliteValue] || 1;
-            let movement = (degree * 1.5) + 1.5;
-
-            // Appliquer le malus d'armure si l'acteur est fourni
-            if (actor && actor.system && actor.system.armor) {
-                const armorType = actor.system.armor.type || "tissu";
-                const armorPenaltyMap = {
-                    "tissu": 0,      // Malus = 0m
-                    "legere": 1.5,   // Malus = 1.5m
-                    "lourde": 3,     // Malus = 3m
-                    "blindee": 4.5   // Malus = 4.5m
-                };
-                const armorPenalty = armorPenaltyMap[armorType] || 0;
-                movement -= armorPenalty;
-            }
-
-            // Appliquer le minimum de 6m puis convertir en cases
-            movement = Math.max(6, movement);
-            const squares = Math.round(movement / 1.5);
-            return squares;
-        });
+        // Mouvement (voir getMouvement) et armures, pour la fiche
+        Handlebars.registerHelper('getMovementAvailable', (agilite, actor) => getMouvement(actor, agilite).toFixed(1));
+        Handlebars.registerHelper('getMovementSquares', (agilite, actor) => Math.round(getMouvement(actor, agilite) / METRES_PAR_CASE));
+        Handlebars.registerHelper('getBoucliersArmure', actor => signe(getArmure(actor).boucliers));
+        Handlebars.registerHelper('getArmures', actor => Object.entries(ARMURES).map(([cle, a]) => ({
+            cle, choisi: a === getArmure(actor),
+            texte: `${a.nom} (${a.boucliers} bouclier${a.boucliers > 1 ? "s" : ""}, ${signe(a.agilite)} Agilité, ${signe(a.mouvement)}m)`
+        })));
 
     // Enregistrer la feuille d'acteur
     foundry.documents.collections.Actors.unregisterSheet("core", foundry.appv1.sheets.ActorSheet);

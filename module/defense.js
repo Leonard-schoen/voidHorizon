@@ -55,6 +55,14 @@ function bonusTraits(actor, cible) {
         .reduce((somme, t) => somme + (parseInt(t.bonusValue) || 0), 0);
 }
 
+/** Effet de l'armure sur l'esquive : le même que sur l'Agilité (table ARMURES de scripts/heros-sheet.js). */
+const armureEsquive = actor => globalThis.voidHorizonFiche.getArmure(actor).agilite;
+
+/** Bonus propre à une défense : traits, plus l'armure pour l'esquive. */
+function bonusDefense(actor, cible) {
+    return bonusTraits(actor, cible) + (cible === "bonusEsquive" ? armureEsquive(actor) : 0);
+}
+
 function getBoucliers(actor) {
     const armes = actor.system.weapons ?? {};
     return [armes.primary, armes.secondary].filter(a => a?.type === "shield");
@@ -101,7 +109,7 @@ function formuleDefense(actor, type) {
     const def = DEFENSES[type];
     const valeur = actor.system[def.stat]?.value || "2d4";
     const morceaux = [DES_UNSAFE[valeur] ?? valeur];
-    const bonus = bonusTraits(actor, def.bonus);
+    const bonus = bonusDefense(actor, def.bonus);
     if (bonus) morceaux.push(bonus);
     if (type === "block") {
         const boucliers = getBoucliers(actor);
@@ -198,9 +206,10 @@ export async function defendre(actor, type, origine = null) {
         const formule = formuleDefense(actor, type);
         const roll = new Roll(formule);
         await roll.evaluate();
+        const valeur = Math.max(1, roll.total); // un malus ne fait jamais descendre sous 1
 
         await actor.setFlag(ID, "garde", {
-            valeur: roll.total, type, combat: tour?.combat ?? null, round: tour?.round ?? null
+            valeur, type, combat: tour?.combat ?? null, round: tour?.round ?? null
         });
 
         // Un seul jet répond à toutes les attaques en attente de ce round
@@ -209,7 +218,7 @@ export async function defendre(actor, type, origine = null) {
             const derniere = derniereAttaqueDefendue(actor, tour);
             if (derniere) attaques.push(derniere);
         }
-        const resolutions = attaques.map(a => resoudre(a, roll.total, true));
+        const resolutions = attaques.map(a => resoudre(a, valeur, true));
 
         const de = roll.dice[0];
         const resultat = de?.results[0]?.result;
@@ -222,11 +231,11 @@ export async function defendre(actor, type, origine = null) {
             sound: CONFIG.sounds.dice,
             content: `
                 <div class="resistance-roll-result vh-defense">
-                    <h3><i class="fas ${def.icone}"></i> ${def.nom} : ${roll.total}${relance ? " (relance)" : ""}</h3>
+                    <h3><i class="fas ${def.icone}"></i> ${def.nom} : ${valeur}${relance ? " (relance)" : ""}</h3>
                     ${critique}
                     ${htmlResultats(resolutions)}
                     <p class="vh-detail">${def.label} : ${formule}${getResistance(actor) ? " (Résistance comprise)" : ""}</p>
-                    <p class="vh-detail">C.A. ${roll.total} jusqu'à la ${tour ? "fin du tour" : "prochaine défense"}</p>
+                    <p class="vh-detail">C.A. ${valeur} jusqu'à la ${tour ? "fin du tour" : "prochaine défense"}</p>
                 </div>`,
             flags: { [ID]: { reponse: { resolutions } } }
         });
@@ -399,11 +408,12 @@ function toutRafraichir() {
 
 Hooks.once("init", () => {
     Handlebars.registerHelper("getResistanceTraits", actor => bonusTraits(actor, "resistance"));
-    // Calculé directement depuis les traits, et toujours affiché avec son signe : +0, +2, -1
+    // Calculé directement depuis les traits (et l'armure pour l'esquive), et toujours affiché avec son signe : +0, +2, -1
     Handlebars.registerHelper("getBonusDefense", (actor, cible) => {
-        const bonus = bonusTraits(actor, cible);
+        const bonus = bonusDefense(actor, cible);
         return bonus < 0 ? `${bonus}` : `+${bonus}`;
     });
+    Handlebars.registerHelper("getDetailEsquive", actor => `Traits : ${bonusTraits(actor, "bonusEsquive")} / Armure : ${armureEsquive(actor)}`);
     Handlebars.registerHelper("getGarde", actor => {
         const garde = getGarde(actor);
         return garde ? { ...garde, nom: DEFENSES[garde.type]?.nom } : null;

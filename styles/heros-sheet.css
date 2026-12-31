@@ -2504,64 +2504,6 @@ textarea:focus {
     border-bottom-color: rgba(255, 255, 255, 0.4);
 }
 
-/* Affichage du mouvement disponible */
-.movement-display {
-    margin-top: 10px;
-    padding: 8px;
-    background: linear-gradient(135deg, #800000, #600000);
-    border-radius: 6px;
-    border: 1px solid #34495e;
-    text-align: center;
-}
-
-.movement-label {
-    color: #ecf0f1;
-    font-weight: 600;
-    font-size: 0.9em;
-    margin-bottom: 5px;
-}
-
-.movement-label i {
-    margin-right: 5px;
-    color: #3498db;
-}
-
-.movement-value {
-    margin-bottom: 3px;
-}
-
-.movement-distance {
-    font-size: 1.4em;
-    color: #3498db;
-}
-
-.movement-squares {
-    font-size: 0.85em;
-    margin-bottom: 5px;
-    color: #799ab1;
-}
-
-.movement-formula {
-    color: #bdc3c7;
-    font-size: 0.75em;
-    font-style: italic;
-}
-
-/* Responsive pour le mouvement */
-@media (max-width: 768px) {
-    .movement-display {
-        padding: 6px;
-    }
-    
-    .movement-value {
-        font-size: 1.2em;
-    }
-    
-    .movement-formula {
-        font-size: 0.7em;
-    }
-}
-
 /* Attaque et défense : chat et fiche (voir module/defense.js) */
 .vh-combat { margin-top: 6px; border-top: 1px solid rgba(128, 128, 128, 0.5); padding-top: 6px; }
 .vh-cible { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 4px; }
@@ -2651,7 +2593,7 @@ textarea:focus {
 /* Conteneur mesuré par les @container plus bas : c'est la place réelle dans la fiche, pas la fenêtre du navigateur */
 .vh-caracs { container: caracs / inline-size; }
 .vh-caracs .stats-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0; }
-.vh-carac { display: grid; grid-template-areas: "tete" "rang" "boutons"; align-content: start; gap: 8px; padding: 8px; border: 1px solid #800000; border-radius: 6px; text-align: left; }
+.vh-carac { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "tete" "rang" "boutons"; align-content: start; gap: 8px; padding: 8px; border: 1px solid #800000; border-radius: 6px; text-align: left; }
 .vh-carac-tete { grid-area: tete; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .vh-carac .stat-icon { flex: 0 0 34px; width: 34px; height: 34px; margin: 0; border: none; object-fit: contain; }
 .vh-carac-noms { flex: 1; min-width: 0; }
@@ -2674,17 +2616,23 @@ textarea:focus {
 .vh-carac .roll-dice-btn.unsafe { background: #c0281d; }
 .vh-carac .roll-dice-btn:hover { transform: none; filter: brightness(1.15); }
 .vh-carac .safe-range, .vh-carac .unsafe-range { font-weight: 400; }
-.vh-sous-caracs { display: flex; align-items: center; gap: 16px; margin: 10px 0; }
-.vh-sous-caracs .movement-display { margin: 0; padding: 8px 14px; }
-.vh-sous-caracs .edit-mode-button { width: auto; height: auto; }
+/* Mouvement, sur une ligne au-dessus des cartes */
+.vh-mouvement { display: flex; align-items: baseline; gap: 6px; margin: 0 0 8px; color: #800000; font-size: 14px; }
+.vh-mouvement span:first-of-type { font-weight: bold; }
+.vh-mouvement strong { color: #333; font-size: 16px; }
+.vh-mouvement .vh-cases { color: #4a4740; }
+/* Bouton Éditer, en petit, en bas à droite des cartes */
+.vh-editer { width: 100%; height: auto; margin: 4px 0 10px; justify-content: flex-end; }
+.heros-sheet .vh-editer .toggle-edit-mode { width: auto; height: 24px; min-height: 0; margin: 0; padding: 0 6px; gap: 5px; background: none; border: none; box-shadow: none; font-size: 13px; line-height: 24px; }
+.heros-sheet .vh-editer .toggle-edit-mode i { margin: 0; font-size: 12px; }
 
 /* Fiche resserrée : les cartes passent les unes sous les autres, chacune sur une ligne */
-@container caracs (max-width: 680px) {
+@container caracs (max-width: 800px) {
     .vh-caracs .stats-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-    .vh-carac { grid-template-columns: minmax(0, 1fr) auto minmax(200px, 230px); grid-template-areas: "tete rang boutons"; align-items: center; align-content: center; gap: 12px; padding: 6px 8px; }
+    .vh-carac { grid-template-columns: minmax(0, 1fr) auto 260px; grid-template-areas: "tete rang boutons"; align-items: center; align-content: center; gap: 12px; padding: 6px 8px; }
     .vh-carac .roll-buttons { flex-direction: row; }
 }
 /* Fiche très étroite : les boutons passent sous le nom et le rang */
-@container caracs (max-width: 500px) {
+@container caracs (max-width: 570px) {
     .vh-carac { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tete rang" "boutons boutons"; gap: 6px; }
 }

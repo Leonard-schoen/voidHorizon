@@ -52,7 +52,7 @@
             },
             "showDiceRanges": {
                 "name": "Afficher les plages de dés",
-                "hint": "Afficher ou masquer les plages de dés (Safe/Unsafe) sur les caractéristiques"
+                "hint": "Afficher ou masquer les plages de dés (Prudent/Risqué) sur les caractéristiques"
             },
             "showBonusBreakdown": {
                 "name": "Afficher le détail des bonus",

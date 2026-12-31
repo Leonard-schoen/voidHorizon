@@ -55,6 +55,14 @@
                 <div class="main">
                     <div class="main-fiche">
                         <div>
+                            <!-- Mouvement disponible, selon l'Agilité et l'armure -->
+                            <div class="vh-mouvement">
+                                <i class="fas fa-running"></i>
+                                <span>Mouvement</span>
+                                <strong>{{getMovementAvailable system.agilite.value actor}}m</strong>
+                                <span class="vh-cases">{{getMovementSquares system.agilite.value actor}} cases</span>
+                            </div>
+
                             <!-- Caractéristiques : une carte par ligne de la table CARACTERISTIQUES (heros-sheet.js) -->
                             <div class="vh-caracs">
                                 <div class="stats-grid">
@@ -79,12 +87,12 @@
                                         </div>
                                         <div class="roll-buttons">
                                             <button type="button" class="roll-dice-btn safe" data-stat="{{cle}}" data-unsafe="false"
-                                                title="{{nom}}, mode Safe ({{de}})">
-                                                <i class="fas fa-shield-alt"></i><span>Safe</span><span class="safe-range">{{safe}}</span>
+                                                title="{{nom}}, mode Prudent ({{de}})">
+                                                <i class="fas fa-shield-alt"></i><span>Prudent</span><span class="safe-range">{{safe}}</span>
                                             </button>
                                             <button type="button" class="roll-dice-btn unsafe" data-stat="{{cle}}" data-unsafe="true"
-                                                title="{{nom}}, mode Unsafe ({{deUnsafe}})">
-                                                <i class="fas fa-skull-crossbones"></i><span>Unsafe</span><span class="unsafe-range">{{unsafe}}</span>
+                                                title="{{nom}}, mode Risqué ({{deUnsafe}})">
+                                                <i class="fas fa-skull-crossbones"></i><span>Risqué</span><span class="unsafe-range">{{unsafe}}</span>
                                             </button>
                                         </div>
                                     </div>
@@ -92,24 +100,12 @@
                                 </div>
                             </div>
 
-                            <div class="vh-sous-caracs">
-                                <!-- Mouvement disponible -->
-                                <div class="movement-display">
-                                    <div class="movement-label">
-                                        <i class="fas fa-running"></i> Mouvement disponible
-                                    </div>
-                                    <div class="movement-value">
-                                        <div class="movement-distance">{{getMovementAvailable system.agilite.value actor}}m</div>
-                                        <div class="movement-squares">{{getMovementSquares system.agilite.value actor}} cases</div>
-                                    </div>
-                                </div>
-                                <div class="edit-mode-button">
-                                    <button type="button" class="toggle-edit-mode"
-                                        title="Cliquer pour éditer, cliquer à nouveau pour sauvegarder">
-                                        <i class="fas fa-edit"></i>
-                                        <span class="button-text">Éditer</span>
-                                    </button>
-                                </div>
+                            <div class="edit-mode-button vh-editer">
+                                <button type="button" class="toggle-edit-mode"
+                                    title="Cliquer pour éditer, cliquer à nouveau pour sauvegarder">
+                                    <i class="fas fa-edit"></i>
+                                    <span class="button-text">Éditer</span>
+                                </button>
                             </div>
 
                             <!-- Section des Armes et Traits -->
@@ -217,13 +213,13 @@
                                                         shield")}}hidden{{/if}}">
                                                         <button type="button" class="roll-weapon-btn safe read-mode"
                                                             data-weapon="primary" data-mode="safe"
-                                                            title="Lancer les dés en mode Safe pour l'arme principale">
-                                                            <i class="fas fa-shield-alt"></i> Safe
+                                                            title="Lancer les dés en mode Prudent pour l'arme principale">
+                                                            <i class="fas fa-shield-alt"></i> Prudent
                                                         </button>
                                                         <button type="button" class="roll-weapon-btn unsafe read-mode"
                                                             data-weapon="primary" data-mode="unsafe"
-                                                            title="Lancer les dés en mode Unsafe pour l'arme principale">
-                                                            <i class="fas fa-sword"></i> Unsafe
+                                                            title="Lancer les dés en mode Risqué pour l'arme principale">
+                                                            <i class="fas fa-sword"></i> Risqué
                                                         </button>
                                                     </div>
                                                     <div class="weapon-dice-ranges {{#if (eq actor.system.weapons.primary.type "
@@ -326,13 +322,13 @@
                                                         shield")}}hidden{{/if}}">
                                                         <button type="button" class="roll-weapon-btn safe read-mode"
                                                             data-weapon="secondary" data-mode="safe"
-                                                            title="Lancer les dés en mode Safe pour l'arme secondaire">
-                                                            <i class="fas fa-shield-alt"></i> Safe
+                                                            title="Lancer les dés en mode Prudent pour l'arme secondaire">
+                                                            <i class="fas fa-shield-alt"></i> Prudent
                                                         </button>
                                                         <button type="button" class="roll-weapon-btn unsafe read-mode"
                                                             data-weapon="secondary" data-mode="unsafe"
-                                                            title="Lancer les dés en mode Unsafe pour l'arme secondaire">
-                                                            <i class="fas fa-sword"></i> Unsafe
+                                                            title="Lancer les dés en mode Risqué pour l'arme secondaire">
+                                                            <i class="fas fa-sword"></i> Risqué
                                                         </button>
                                                     </div>
                                                     <div class="weapon-dice-ranges {{#if (eq actor.system.weapons.secondary.type "
@@ -368,28 +364,12 @@
                                                     <label>Type d'armure:</label>
                                                     <select name="system.armor.type" class="edit-mode"
                                                         data-no-save="true">
-                                                        <option value="tissu" {{#if (eq actor.system.armor.type "tissu"
-                                                            )}}selected{{/if}}>Tissu (+0 armure, +0 agilité, -0m mouvement)</option>
-                                                        <option value="legere" {{#if (eq
-                                                            actor.system.armor.type "legere" )}}selected{{/if}}>Légère
-                                                            (+1 armure, -4 agilité, -1.5m mouvement)</option>
-                                                        <option value="lourde" {{#if (eq
-                                                            actor.system.armor.type "lourde" )}}selected{{/if}}>Lourde
-                                                            (+2 armure, -8 agilité, -3.0m mouvement)</option>
-                                                        <option value="blindee" {{#if (eq
-                                                            actor.system.armor.type "blindee" )}}selected{{/if}}>Blindée
-                                                            (+4 armure, -16 agilité, -4.5m mouvement)</option>
+                                                        {{#each (getArmures actor)}}
+                                                        <option value="{{cle}}" {{#if choisi}}selected{{/if}}>{{texte}}</option>
+                                                        {{/each}}
                                                     </select>
                                                     <div class="read-mode">
-                                                        {{#if (eq actor.system.armor.type "tissu")}}Tissu (+0 armure, +0
-                                                        agilité, -0m mouvement)
-                                                        {{else if (eq actor.system.armor.type "legere")}}Légère (+1
-                                                        armure, -4 agilité, -1.5m mouvement)
-                                                        {{else if (eq actor.system.armor.type "lourde")}}Lourde (+2
-                                                        armure, -8 agilité, -3.0m mouvement)
-                                                        {{else if (eq actor.system.armor.type "blindee")}}Blindée (+4
-                                                        armure, -16 agilité, -4.5m mouvement)
-                                                        {{else}}Tissu (+0 armure, +0 agilité, -0m mouvement){{/if}}
+                                                        {{#each (getArmures actor)}}{{#if choisi}}{{texte}}{{/if}}{{/each}}
                                                     </div>
                                                 </div>
 
@@ -459,6 +439,7 @@
                                                         <option value="armor">Armure</option>
                                                         <option value="constitution">Constitution</option>
                                                         <option value="mana">Énergie</option>
+                                                        <option value="mouvement">Mouvement (cases)</option>
                                                         <option value="resistance">Résistance (toutes les défenses)</option>
                                                         <option value="bonusEsquive">Esquive</option>
                                                         <option value="bonusBlocage">Blocage</option>
@@ -571,6 +552,11 @@
                                                     <input type="number" id="skill-mana-input" placeholder="+0" min="0"
                                                         max="10" data-no-save="true" />
                                                 </div>
+                                                <div class="skill-field">
+                                                    <label>Bonus de mouvement, en cases (facultatif) :</label>
+                                                    <input type="number" id="skill-mouvement-input" placeholder="+0" min="0"
+                                                        max="10" data-no-save="true" />
+                                                </div>
                                             </div>
                                             <div class="skill-form-actions">
                                                 <button type="button" class="skill-save-btn" id="skill-save-btn">
@@ -599,6 +585,9 @@
                                                     {{#if skill.manaBonus}}
                                                     <span class="skill-mastery-display">+{{skill.manaBonus}} énergie</span>
                                                     {{/if}}
+                                                    {{#if skill.mouvementBonus}}
+                                                    <span class="skill-mastery-display">+{{skill.mouvementBonus}} mouvement</span>
+                                                    {{/if}}
                                                 </div>
                                                 <div class="skill-controls">
                                                     <button type="button" class="skill-control skill-edit"
@@ -621,15 +610,15 @@
                                                     data-skill-id="{{skillId}}"
                                                     data-characteristic="{{skill.characteristic}}"
                                                     data-mastery="{{skill.mastery}}" data-unsafe="false"
-                                                    title="Lancer {{skill.name}} (Mode Safe - {{skill.characteristic}} unsafe + bonus + {{skill.mastery}})">
-                                                    <i class="fas fa-shield-alt"></i> Safe
+                                                    title="Lancer {{skill.name}} (mode Prudent : {{getNomBonus skill.characteristic}} + bonus + {{skill.mastery}})">
+                                                    <i class="fas fa-shield-alt"></i> Prudent
                                                 </button>
                                                 <button type="button" class="skill-roll-btn unsafe"
                                                     data-skill-id="{{skillId}}"
                                                     data-characteristic="{{skill.characteristic}}"
                                                     data-mastery="{{skill.mastery}}" data-unsafe="true"
-                                                    title="Lancer {{skill.name}} (Mode Unsafe - {{skill.characteristic}} safe + bonus + {{skill.mastery}})">
-                                                    <i class="fas fa-skull-crossbones"></i> Unsafe
+                                                    title="Lancer {{skill.name}} (mode Risqué : {{getNomBonus skill.characteristic}} + bonus + {{skill.mastery}})">
+                                                    <i class="fas fa-skull-crossbones"></i> Risqué
                                                 </button>
                                             </div>
                                         </div>
@@ -649,7 +638,7 @@
                                     <label>Armure</label>
                                     <div class="resource-value" 
                                          data-tooltip="Base: {{actor.system.resources.armor.value}}
-Équipement: {{#if (eq actor.system.armor.type 'tissu')}}+0{{else if (eq actor.system.armor.type 'legere')}}+1{{else if (eq actor.system.armor.type 'lourde')}}+2{{else if (eq actor.system.armor.type 'blindee')}}+4{{else}}+0{{/if}}
+Équipement: {{getBoucliersArmure actor}}
 Traits: {{#if (gt actor.system.traitBonuses.armor 0)}}+{{/if}}{{actor.system.traitBonuses.armor}}
 Boucliers: {{#if (eq actor.system.weapons.primary.type 'shield')}}{{#if (gt actor.system.weapons.primary.bonus 0)}}+{{/if}}{{actor.system.weapons.primary.bonus}}{{/if}}{{#if (eq actor.system.weapons.secondary.type 'shield')}}{{#if (gt actor.system.weapons.secondary.bonus 0)}}+{{/if}}{{actor.system.weapons.secondary.bonus}}{{/if}}
 Total: {{getTotalArmor actor}}">
@@ -664,10 +653,7 @@ Total: {{getTotalArmor actor}}">
                                         </div>
                                         <div class="armor-source">
                                             <span class="source-label">Équipement:</span>
-                                            <span class="source-value">{{#if (eq actor.system.armor.type 'tissu')}}+0{{else if (eq
-                                                actor.system.armor.type 'legere')}}+1{{else if (eq actor.system.armor.type
-                                                'lourde')}}+2{{else if (eq actor.system.armor.type
-                                                'blindee')}}+4{{else}}+0{{/if}}</span>
+                                            <span class="source-value">{{getBoucliersArmure actor}}</span>
                                         </div>
                                         <div class="armor-source">
                                             <span class="source-label">Traits:</span>
@@ -742,7 +728,7 @@ Total: {{getTotalResistance actor}}">
                                         <div class="protection-bonus-row">
                                             <div class="protection-bonus">
                                                 <span class="bonus-label">Esquive</span>
-                                                <span class="bonus-value">{{getBonusDefense actor "bonusEsquive"}}</span>
+                                                <span class="bonus-value" data-tooltip="{{getDetailEsquive actor}}">{{getBonusDefense actor "bonusEsquive"}}</span>
                                             </div>
                                             <div class="protection-bonus">
                                                 <span class="bonus-label">Blocage</span>
@@ -769,18 +755,18 @@ Total: {{getTotalResistance actor}}">
 
                                     <div class="resistance-roll-buttons">
                                         <button type="button" class="resistance-roll-btn dodge" data-action="dodge"
-                                            title="Lancer un dé d'esquive (jet d'agilité unsafe + bonus d'esquive + Résistance)">
+                                            title="Lancer un dé d'esquive (jet d'Agilité risqué + bonus d'esquive + armure + Résistance)">
                                             <i class="fas fa-running"></i> Esquive
                                         </button>
                                         {{#if (or (eq actor.system.weapons.primary.type "shield") (eq
                                         actor.system.weapons.secondary.type "shield"))}}
                                         <button type="button" class="resistance-roll-btn block" data-action="block"
-                                            title="Lancer un dé de blocage (jet de martialité unsafe + bonus de blocage + jet de qualité du bouclier + bonus du bouclier + Résistance)">
+                                            title="Lancer un dé de blocage (jet de Martialité risqué + bonus de blocage + jet de qualité du bouclier + bonus du bouclier + Résistance)">
                                             <i class="fas fa-shield-alt"></i> Blocage
                                         </button>
                                         {{/if}}
                                         <button type="button" class="resistance-roll-btn parade" data-action="parade"
-                                            title="Lancer un dé de parade (jet de martialité unsafe + bonus de parade + Résistance)">
+                                            title="Lancer un dé de parade (jet de Martialité risqué + bonus de parade + Résistance)">
                                             <i class="fas fa-hand-paper"></i> Parade
                                         </button>
                                         <button type="button" class="resistance-roll-btn encaisser" data-action="encaisser"
