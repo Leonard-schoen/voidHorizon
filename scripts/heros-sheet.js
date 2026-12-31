@@ -4119,8 +4119,11 @@ function registerHeroSheet() {
         });
 
         // Helper pour calculer la résistance du personnage
-        // C.A. de base : la formule est dans module/defense.js
-        Handlebars.registerHelper('getTotalResistance', actor => voidHorizonDefense.calculerCA(actor));
+        // Bonus de Résistance, affiché avec son signe : la formule est dans module/defense.js
+        Handlebars.registerHelper('getTotalResistance', actor => {
+            const resistance = voidHorizonDefense.getResistance(actor);
+            return resistance < 0 ? `${resistance}` : `+${resistance}`;
+        });
 
         // Helper pour accéder aux propriétés imbriquées
         Handlebars.registerHelper('get', function(obj, key) {

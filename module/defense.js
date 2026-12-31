@@ -3,7 +3,13 @@
  *
  * Règle : la première fois qu'un héros est attaqué dans un tour (= un round),
  * il peut tenter une esquive, une parade ou un blocage. Le résultat du jet
- * REMPLACE sa C.A. (en mieux ou en pire) jusqu'à la fin du round.
+ * devient sa C.A. jusqu'à la fin du round.
+ *
+ *   C.A. = jet de défense + Résistance
+ *
+ * La Résistance est un simple bonus, à +0 au départ, donné par les traits.
+ * Elle compte pour toutes les défenses. L'armure n'y ajoute rien : elle donne des boucliers.
+ * Il n'y a pas de C.A. de base : sans défense, seule la Résistance compte.
  *
  * Où sont les données :
  *  - actor.flags.voidHorizon.garde      la défense en cours { valeur, type, combat, round }
@@ -14,7 +20,7 @@
  * plus celui du combat est simplement ignorée (voir getGarde).
  *
  * Pour débugger, dans la console (F12), avec un token sélectionné :
- *   voidHorizonDefense.calculerCA(_token.actor)   C.A. de base
+ *   voidHorizonDefense.getResistance(_token.actor) bonus de Résistance
  *   voidHorizonDefense.getCA(_token.actor)        C.A. appliquée maintenant
  *   voidHorizonDefense.getGarde(_token.actor)     défense en cours, ou null
  */
@@ -26,14 +32,6 @@ const ID = "voidHorizon";
 const DEGRES = { "2d4": 1, "3d4": 2, "4d4": 3, "5d4": 4, "6d4": 5, "7d4": 6 };
 const DES_UNSAFE = { "2d4": "1d12", "3d4": "1d16", "4d4": "1d20", "5d4": "1d24", "6d4": "1d28", "7d4": "1d32" };
 const DES_QUALITE = { "0": "1d4", "1": "1d6", "2": "1d8", "3": "1d10", "4": "1d12", "5": "1d20" };
-
-// Effet du type d'armure sur la C.A. : bonus, puis malus d'agilité et de martialité
-const ARMURES = {
-    tissu:   { bonus: 0, agilite: 0,  martialite: 0 },
-    legere:  { bonus: 2, agilite: 4,  martialite: 2 },
-    lourde:  { bonus: 4, agilite: 8,  martialite: 4 },
-    blindee: { bonus: 8, agilite: 16, martialite: 8 }
-};
 
 const DEFENSES = {
     dodge:  { nom: "Esquive", icone: "fa-running",    stat: "agilite",    label: "Agilité",    bonus: "bonusEsquive" },
@@ -54,16 +52,9 @@ function getBoucliers(actor) {
     return [armes.primary, armes.secondary].filter(a => a?.type === "shield");
 }
 
-/** C.A. de base, sans défense active. C'est la seule formule du système. */
-export function calculerCA(actor) {
-    const s = actor.system;
-    if (actor.type === "npc") return parseInt(s.defense?.value ?? 10) || 0;
-    const constitution = (parseInt(s.constitution?.value) || 0) + bonusTraits(actor, "constitution");
-    const armure = ARMURES[s.armor?.type] ?? ARMURES.tissu;
-    return constitution * 2
-        + (DEGRES[s.agilite?.value] ?? 1) - armure.agilite
-        + (DEGRES[s.martialite?.value] ?? 1) - armure.martialite
-        + armure.bonus;
+/** Bonus de Résistance d'un héros : somme de ses traits « Résistance ». */
+export function getResistance(actor) {
+    return bonusTraits(actor, "resistance");
 }
 
 /** Round en cours du combat auquel participe l'acteur, ou null hors combat. */
@@ -81,9 +72,10 @@ export function getGarde(actor) {
     return garde && tour && memeTour(garde, tour) ? garde : null;
 }
 
-/** C.A. à appliquer maintenant : la défense du round si elle existe, sinon la base. */
+/** C.A. à appliquer maintenant : fixe pour un PNJ, sinon la défense du round, sinon la Résistance seule. */
 export function getCA(actor) {
-    return getGarde(actor)?.valeur ?? calculerCA(actor);
+    if (actor.type === "npc") return parseInt(actor.system.defense?.value ?? 10) || 0;
+    return getGarde(actor)?.valeur ?? getResistance(actor);
 }
 
 // À égalité, l'attaque touche.
@@ -105,7 +97,9 @@ function formuleDefense(actor, type) {
         const bonusBouclier = boucliers.reduce((somme, b) => somme + (parseInt(b.bonus) || 0), 0);
         if (bonusBouclier > 0) morceaux.push(bonusBouclier);
     }
-    return morceaux.join(" + ");
+    const resistance = getResistance(actor);
+    if (resistance) morceaux.push(resistance);
+    return morceaux.join(" + ").replaceAll("+ -", "- ");
 }
 
 /* ------------------------------ Attaque ------------------------------ */
@@ -203,7 +197,7 @@ export async function defendre(actor, type, origine = null) {
                     <h3><i class="fas ${def.icone}"></i> ${def.nom} : ${roll.total}</h3>
                     ${critique}
                     ${htmlResultats(resolutions)}
-                    <p class="vh-detail">${def.label} : ${formule}</p>
+                    <p class="vh-detail">${def.label} : ${formule}${getResistance(actor) ? " (Résistance comprise)" : ""}</p>
                     ${tour ? `<p class="vh-detail">C.A. ${roll.total} jusqu'à la fin du tour</p>` : ""}
                 </div>`,
             flags: { [ID]: { reponse: { resolutions } } }
@@ -216,7 +210,7 @@ export async function defendre(actor, type, origine = null) {
     }
 }
 
-/** Ne pas se défendre : l'attaque est comparée à la C.A. actuelle, la défense reste disponible. */
+/** Ne pas se défendre : seule la Résistance compte, la défense reste disponible. */
 async function encaisser(actor, origine) {
     if (enCours.has(actor.uuid)) return;
     enCours.add(actor.uuid);
@@ -225,7 +219,7 @@ async function encaisser(actor, origine) {
         const resolutions = [resoudre(origine, ca)];
         await ChatMessage.create({
             speaker: ChatMessage.getSpeaker({ actor }),
-            content: `<div class="resistance-roll-result vh-defense"><h3>Encaisse (C.A. ${ca})</h3>${htmlResultats(resolutions)}</div>`,
+            content: `<div class="resistance-roll-result vh-defense"><h3>Encaisse</h3>${htmlResultats(resolutions)}</div>`,
             flags: { [ID]: { reponse: { resolutions } } }
         });
     } finally {
@@ -285,7 +279,7 @@ function creerBloc(message) {
                     boutons.append(creerBouton(DEFENSES[type].icone, DEFENSES[type].nom, () => defendre(actor, type, origine)));
                 }
             }
-            boutons.append(creerBouton("fa-user", `Encaisser (C.A. ${getCA(actor)})`, () => encaisser(actor, origine)));
+            boutons.append(creerBouton("fa-user", getGarde(actor) ? `Garder ma C.A. (${getCA(actor)})` : "Encaisser", () => encaisser(actor, origine)));
             ligne.append(boutons);
         }
         bloc.append(ligne);
@@ -370,4 +364,4 @@ for (const hook of ["updateActor", "updateActorDelta", "updateCombat", "deleteCo
 }
 
 // Les fiches sont aussi chargées en scripts classiques : elles passent par cette variable globale
-globalThis.voidHorizonDefense = { calculerCA, getCA, getGarde, getTour, preparerAttaque, defendre };
+globalThis.voidHorizonDefense = { getResistance, getCA, getGarde, getTour, preparerAttaque, defendre };

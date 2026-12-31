@@ -759,6 +759,7 @@
                                                         <option value="agilite">Agilité</option>
                                                         <option value="armor">Armure</option>
                                                         <option value="constitution">Constitution</option>
+                                                        <option value="resistance">Résistance (toutes les défenses)</option>
                                                         <option value="bonusEsquive">Esquive</option>
                                                         <option value="bonusBlocage">Blocage</option>
                                                         <option value="bonusParade">Parade</option>
@@ -1027,64 +1028,15 @@ Total: {{getTotalConstitution actor}}">
                             <div>
                                 <!-- Section Résistance -->
                                 <div class="stat">
-                                    <label>Classe d'armure</label>
-                                    <div class="stat-value resistance-display" 
-                                         data-tooltip="Constitution (×2): {{getTotalConstitution actor}}
-Degré d'Agilité: {{#if (eq system.agilite.value "2d4")}}1{{else if (eq system.agilite.value "3d4")}}2{{else if (eq system.agilite.value "4d4")}}3{{else if (eq system.agilite.value "5d4")}}4{{else if (eq system.agilite.value "6d4")}}5{{else if (eq system.agilite.value "7d4")}}6{{else}}1{{/if}}
-Malus d'Agilité: {{#if (eq actor.system.armor.type "tissu")}}0{{else if (eq actor.system.armor.type "legere")}}-4{{else if (eq actor.system.armor.type "lourde")}}-8{{else if (eq actor.system.armor.type "blindee")}}-16{{else}}0{{/if}}
-Degré de Martialité: {{#if (eq system.martialite.value "2d4")}}1{{else if (eq system.martialite.value "3d4")}}2{{else if (eq system.martialite.value "4d4")}}3{{else if (eq system.martialite.value "5d4")}}4{{else if (eq system.martialite.value "6d4")}}5{{else if (eq system.martialite.value "7d4")}}6{{else}}1{{/if}}
-Type d'Armure: {{#if (eq actor.system.armor.type "tissu")}}+0{{else if (eq actor.system.armor.type "legere")}}+2{{else if (eq actor.system.armor.type "lourde")}}+4{{else if (eq actor.system.armor.type "blindee")}}+8{{else}}+0{{/if}}
-Total: {{getTotalResistance actor}}">
+                                    <label>Résistance</label>
+                                    <div class="stat-value resistance-display"
+                                         data-tooltip="Bonus ajouté à tous les jets de défense, donné par les traits">
                                         <span class="resistance-value">{{getTotalResistance actor}}</span>
                                         {{#with (getGarde actor)}}
-                                        <span class="vh-garde-fiche" data-combat="{{combat}}" data-round="{{round}}">🛡 {{valeur}} ce tour ({{nom}})</span>
+                                        <span class="vh-garde-fiche" data-combat="{{combat}}" data-round="{{round}}">🛡 C.A. {{valeur}} ce tour ({{nom}})</span>
                                         {{/with}}
-                                        <div class="resistance-breakdown hidden">
-                                            <div class="resistance-source">
-                                                <span class="source-label">Constitution (×2):</span>
-                                                <span class="source-value">{{getTotalConstitution actor}}</span>
-                                            </div>
-                                            <div class="resistance-source">
-                                                <span class="source-label">Degré d'Agilité:</span>
-                                                <span class="source-value">
-                                                    {{#if (eq system.agilite.value "2d4")}}1{{else if (eq system.agilite.value
-                                                    "3d4")}}2{{else if (eq system.agilite.value "4d4")}}3{{else if (eq
-                                                    system.agilite.value "5d4")}}4{{else if (eq system.agilite.value "6d4")}}5{{else if
-                                                    (eq system.agilite.value "7d4")}}6{{else}}1{{/if}}
-                                                </span>
-                                            </div>
-                                            <div class="resistance-source">
-                                                <span class="source-label">Malus d'Agilité:</span>
-                                                <span class="source-value">
-                                                    {{#if (eq actor.system.armor.type "tissu")}}0{{else if (eq actor.system.armor.type
-                                                    "legere")}}-4{{else if (eq actor.system.armor.type "lourde")}}-8{{else if (eq
-                                                    actor.system.armor.type "blindee")}}-16{{else}}0{{/if}}
-                                                </span>
-                                            </div>
-                                            <div class="resistance-source">
-                                                <span class="source-label">Degré de Martialité:</span>
-                                                <span class="source-value">
-                                                    {{#if (eq system.martialite.value "2d4")}}1{{else if (eq system.martialite.value
-                                                    "3d4")}}2{{else if (eq system.martialite.value "4d4")}}3{{else if (eq
-                                                    system.martialite.value "5d4")}}4{{else if (eq system.martialite.value
-                                                    "6d4")}}5{{else if (eq system.martialite.value "7d4")}}6{{else}}1{{/if}}
-                                                </span>
-                                            </div>
-                                            <div class="resistance-source">
-                                                <span class="source-label">Type d'Armure:</span>
-                                                <span class="source-value">
-                                                    {{#if (eq actor.system.armor.type "tissu")}}+0{{else if (eq actor.system.armor.type
-                                                    "legere")}}+2{{else if (eq actor.system.armor.type "lourde")}}+4{{else if (eq
-                                                    actor.system.armor.type "blindee")}}+8{{else}}+0{{/if}}
-                                                </span>
-                                            </div>
-                                            <div class="resistance-source total">
-                                                <span class="source-label">Total:</span>
-                                                <span class="source-value">{{getTotalResistance actor}}</span>
-                                            </div>
-                                        </div>
                                     </div>
-                
+
                                     <!-- Affichage des bonus de protection -->
                                     <div class="protection-bonuses">
                                         <h4>Bonus de Protection</h4>
@@ -1109,18 +1061,18 @@ Total: {{getTotalResistance actor}}">
                 
                                     <div class="resistance-roll-buttons">
                                         <button type="button" class="resistance-roll-btn dodge" data-action="dodge"
-                                            title="Lancer un dé d'esquive (jet d'agilité unsafe + bonus d'esquive)">
+                                            title="Lancer un dé d'esquive (jet d'agilité unsafe + bonus d'esquive + Résistance)">
                                             <i class="fas fa-running"></i> Esquive
                                         </button>
                                         {{#if (or (eq actor.system.weapons.primary.type "shield") (eq
                                         actor.system.weapons.secondary.type "shield"))}}
                                         <button type="button" class="resistance-roll-btn block" data-action="block"
-                                            title="Lancer un dé de blocage (jet de martialité unsafe + bonus de blocage + jet de qualité du bouclier + bonus du bouclier)">
+                                            title="Lancer un dé de blocage (jet de martialité unsafe + bonus de blocage + jet de qualité du bouclier + bonus du bouclier + Résistance)">
                                             <i class="fas fa-shield-alt"></i> Blocage
                                         </button>
                                         {{/if}}
                                         <button type="button" class="resistance-roll-btn parade" data-action="parade"
-                                            title="Lancer un dé de parade (jet de martialité unsafe + bonus de parade)">
+                                            title="Lancer un dé de parade (jet de martialité unsafe + bonus de parade + Résistance)">
                                             <i class="fas fa-hand-paper"></i> Parade
                                         </button>
                                     </div>
