@@ -170,7 +170,7 @@
                                                     <div class="trait-field">
                                                         <label>Bonus sur:</label>
                                                         <select id="objet-cible" data-no-save="true">
-                                                            <option value="">Aucun</option>
+                                                            <option value="">Par défaut</option>
                                                             <option value="martialite">Martialité</option>
                                                             <option value="pimpance">Pimpance</option>
                                                             <option value="acuite">Acuité</option>
@@ -199,6 +199,9 @@
                                             </div>
                                         </div>
 
+                                        {{#with (getTotalArmures actor)}}
+                                        <div class="vh-total-armures" title="Effet cumulé de toutes les armures portées"><strong>{{nombre}} armures portées</strong>{{#each effets}}<span>{{this}}</span>{{/each}}</div>
+                                        {{/with}}
                                         {{#each (getObjets actor)}}
                                         <div class="vh-objet {{#if actif}}actif{{/if}}" data-objet="{{id}}">
                                             <div class="vh-places">

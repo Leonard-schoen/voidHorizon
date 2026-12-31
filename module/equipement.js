@@ -7,8 +7,11 @@
  * droite / gauche / porte disent où est l'objet. Un objet n'a d'effet que s'il est tenu ou porté :
  *  - arme en main      elle peut attaquer (qualité = dé, bonus = attaque)
  *  - bouclier en main  permet le blocage (qualité = dé) et ajoute son bonus aux boucliers
- *  - armure portée     applique ses valeurs, et ajoute son bonus aux boucliers
- *  - talisman, autre   tenu ou porté, ajoute son bonus à la cible choisie
+ *  - armure portée     applique ses valeurs, et ajoute son bonus aux boucliers (plusieurs pièces se cumulent)
+ *  - talisman, autre   aucun effet propre
+ *
+ * « Bonus sur » (cible) existe pour tous les types. Vide, le bonus a l'effet habituel du type, décrit
+ * ci-dessus. Rempli, le bonus va sur cette cible à la place, toujours si l'objet est tenu ou porté.
  *
  * Anciens personnages : tant que system.equipement n'existe pas, la liste est reconstruite à partir
  * de system.weapons et system.armor (voir anciensObjets). Elle est enregistrée au premier changement.
@@ -43,8 +46,8 @@ const TYPES = {
     legere:   { nom: "Armure légère",    groupe: "Protections", lieux: ["porte"], armure: { boucliers: 1, agilite: 0,  mouvement: 1.5 } },
     lourde:   { nom: "Armure lourde",    groupe: "Protections", lieux: ["porte"], armure: { boucliers: 2, agilite: -2, mouvement: -1.5 } },
     blindee:  { nom: "Armure blindée",   groupe: "Protections", lieux: ["porte"], armure: { boucliers: 4, agilite: -5, mouvement: -3 } },
-    talisman: { nom: "Talisman",         groupe: "Objets",   lieux: PARTOUT, cible: true },
-    autre:    { nom: "Autre",            groupe: "Objets",   lieux: PARTOUT, cible: true }
+    talisman: { nom: "Talisman",         groupe: "Objets",   lieux: PARTOUT },
+    autre:    { nom: "Autre",            groupe: "Objets",   lieux: PARTOUT }
 };
 
 // Sans armure portée, un personnage a les valeurs du tissu
@@ -56,12 +59,14 @@ const PLACES = {
     porte:  { nom: "Porté sur soi", icone: '<svg viewBox="0 0 24 24"><path d="M7 2 3.6 4C2.6 7 2.4 9 4 11.2c1 2 1 5 .8 8 4 3 10.4 3 14.4 0-.2-3-.2-6 .8-8C21.6 9 21.4 7 20.4 4L17 2c-.8 3-2.8 4.2-5 4.2S7.8 5 7 2Z"/><path class="trait" d="M12 8.5v11M7 12.5c1.5 1.400 3.500 1.400 5 0 1.5 1.400 3.500 1.400 5 0"/></svg>' }
 };
 
-const AIDES = {
-    Armes: "Le bonus s'ajoute à l'attaque. La qualité donne le dé en plus.",
-    shield: "Le bonus s'ajoute au blocage et donne autant de boucliers. La qualité donne le dé de blocage.",
-    armure: "Le bonus donne des boucliers en plus de ceux de l'armure. La qualité est indicative.",
-    Objets: "Le bonus s'applique à la cible choisie, tant que l'objet est tenu ou porté. La qualité est indicative."
+// defaut : où va le bonus quand « Bonus sur » n'est pas choisi. aide : texte sous le formulaire.
+const FAMILLES = {
+    arme:     { defaut: "Attaque avec cette arme", aide: "Le bonus s'applique quand l'arme est en main. La qualité donne le dé d'attaque." },
+    bouclier: { defaut: "Blocage et boucliers", aide: "Le bonus s'applique quand le bouclier est en main. La qualité donne le dé de blocage." },
+    armure:   { defaut: "Boucliers", aide: "Le bonus s'applique quand l'armure est portée. Plusieurs armures se cumulent : plus de boucliers, mais plus de malus. La qualité est indicative." },
+    objet:    { defaut: "Aucun", aide: "Le bonus s'applique quand l'objet est tenu ou porté. La qualité est indicative." }
 };
+const getFamille = cle => FAMILLES[TYPES[cle].stat ? "arme" : cle === "shield" ? "bouclier" : TYPES[cle].armure ? "armure" : "objet"];
 
 /* ------------------------------ Lecture ------------------------------ */
 
@@ -69,6 +74,8 @@ const nombre = n => parseInt(n) || 0;
 const signe = n => (n < 0 ? `${n}` : `+${n}`);
 const enMain = o => Boolean(o.droite || o.gauche);
 const actif = o => enMain(o) || Boolean(o.porte);
+/** Bonus qui garde l'effet habituel du type : 0 si « Bonus sur » l'envoie ailleurs. */
+const bonusPropre = o => (o.cible ? 0 : nombre(o.bonus));
 
 /** Objets d'un personnage d'avant l'inventaire. Les emplacements restés vides sont ignorés. */
 function anciensObjets(actor) {
@@ -104,27 +111,39 @@ export function getObjets(actor) {
         .map(([id, o]) => ({ ...o, id }));
 }
 
-const armurePortee = actor => getObjets(actor).find(o => o.porte && TYPES[o.type].armure);
+const armuresPortees = actor => getObjets(actor).filter(o => o.porte && TYPES[o.type].armure);
 
-/** Valeurs de l'armure portée : { boucliers, agilite, mouvement }. */
+/**
+ * Effet de toutes les armures portées : { boucliers, agilite, mouvement }.
+ * On part des valeurs « sans armure », et chaque pièce y ajoute son écart avec elles. Donc :
+ *  - une seule pièce donne exactement les valeurs de la table TYPES
+ *  - chaque pièce en plus donne ses boucliers, mais alourdit (légère : -2 en Agilité et -1 case)
+ *  - le tissu ne pèse rien, et en empiler ne rapporte rien
+ */
 export function getArmure(actor) {
-    const armure = armurePortee(actor);
-    return armure ? TYPES[armure.type].armure : SANS_ARMURE;
+    const total = { ...SANS_ARMURE };
+    for (const piece of armuresPortees(actor)) {
+        const valeurs = TYPES[piece.type].armure;
+        for (const cle of Object.keys(total)) total[cle] += valeurs[cle] - SANS_ARMURE[cle];
+    }
+    return total;
 }
 
-/** Boucliers tenus en main. */
-export const getBoucliers = actor => getObjets(actor).filter(o => o.type === "shield" && enMain(o));
+/** Boucliers tenus en main. Leur bonus est celui qui compte au blocage. */
+export const getBoucliers = actor => getObjets(actor)
+    .filter(o => o.type === "shield" && enMain(o))
+    .map(o => ({ ...o, bonus: bonusPropre(o), cible: "" }));
 
-/** Points de boucliers venant de l'équipement : armure portée (et son bonus) + bonus des boucliers en main. */
+/** Points de boucliers venant de l'équipement : armures portées (et leurs bonus) + bonus des boucliers en main. */
 export function getBoucliersEquipement(actor) {
-    return getArmure(actor).boucliers + nombre(armurePortee(actor)?.bonus)
-        + getBoucliers(actor).reduce((total, b) => total + nombre(b.bonus), 0);
+    return [...armuresPortees(actor), ...getBoucliers(actor)]
+        .reduce((total, o) => total + bonusPropre(o), getArmure(actor).boucliers);
 }
 
-/** Bonus des talismans et autres objets actifs sur une cible (même cibles que les traits). */
+/** Bonus des objets tenus ou portés sur une cible (même cibles que les traits). */
 export function bonusObjets(actor, cible) {
     return getObjets(actor)
-        .filter(o => TYPES[o.type].cible && o.cible === cible && actif(o))
+        .filter(o => o.cible === cible && actif(o))
         .reduce((total, o) => total + nombre(o.bonus), 0);
 }
 
@@ -134,13 +153,13 @@ export const getDeQualite = qualite => QUALITES[nombre(qualite)]?.de ?? "1d4";
 export function getArme(actor, id) {
     const o = getObjets(actor).find(objet => objet.id === id);
     const stat = o && TYPES[o.type].stat;
-    return stat && enMain(o) ? { ...o, stat, de: getDeQualite(o.qualite) } : null;
+    return stat && enMain(o) ? { ...o, bonus: bonusPropre(o), stat, de: getDeQualite(o.qualite) } : null;
 }
 
 /** Plages d'attaque d'une arme : caractéristique + dé de qualité + bonus. */
 function plages(actor, o) {
     const { rang, bonus } = voidHorizonFiche.getCaracteristique(actor, TYPES[o.type].stat);
-    const fixe = nombre(bonus) + nombre(o.bonus);
+    const fixe = nombre(bonus) + bonusPropre(o);
     const faces = nombre(getDeQualite(o.qualite).split("d")[1]);
     const plage = (min, max) => `${Math.max(1, min + 1 + fixe)}-${Math.max(1, max + faces + fixe)}`;
     return { safe: plage(rang + 1, 4 * (rang + 1)), unsafe: plage(1, 8 + 4 * rang) };
@@ -148,20 +167,30 @@ function plages(actor, o) {
 
 /* ------------------------------ Affichage ------------------------------ */
 
+/** Effets d'une armure, en texte : ["2 boucliers", "-2 Agilité", "-1 case"]. */
+function textesArmure({ boucliers, agilite, mouvement }, bonus = 0) {
+    const points = boucliers + bonus;
+    const cases = mouvement / 1.5;
+    return [`${points} bouclier${points > 1 ? "s" : ""}`, `${signe(agilite)} Agilité`, `${signe(cases)} case${Math.abs(cases) > 1 ? "s" : ""}`];
+}
+
+/** Total affiché au-dessus de la liste quand plusieurs armures sont portées. */
+function totalArmures(actor) {
+    const pieces = armuresPortees(actor);
+    if (pieces.length < 2) return null;
+    return { nombre: pieces.length, effets: textesArmure(getArmure(actor), pieces.reduce((total, o) => total + bonusPropre(o), 0)) };
+}
+
 /** Ce que la fiche affiche pour chaque objet. */
 function pourAffichage(actor) {
     return getObjets(actor).map(o => {
         const type = TYPES[o.type];
         const bonus = nombre(o.bonus);
         const effets = [];
-        if (type.armure) {
-            const { boucliers, agilite, mouvement } = type.armure;
-            effets.push(`${boucliers + bonus} bouclier${boucliers + bonus > 1 ? "s" : ""}`, `${signe(agilite)} Agilité`, `${signe(mouvement / 1.5)} case${Math.abs(mouvement) > 1.5 ? "s" : ""}`);
-        } else if (type.cible) {
-            if (bonus && o.cible) effets.push(`${signe(bonus)} ${voidHorizonFiche.getNomBonus(o.cible)}`);
-        } else if (bonus) {
-            effets.push(`${signe(bonus)} ${type.stat ? "à l'attaque" : "au blocage et aux boucliers"}`);
-        }
+        if (type.armure) effets.push(...textesArmure(type.armure, bonusPropre(o)));
+        if (bonus && o.cible) effets.push(`${signe(bonus)} ${voidHorizonFiche.getNomBonus(o.cible)}`);
+        else if (bonus && type.stat) effets.push(`${signe(bonus)} à l'attaque`);
+        else if (bonus && o.type === "shield") effets.push(`${signe(bonus)} au blocage et aux boucliers`);
         return {
             ...o, actif: actif(o), typeNom: type.nom,
             qualiteNom: QUALITES[nombre(o.qualite)]?.nom, qualite: nombre(o.qualite),
@@ -177,6 +206,7 @@ function pourAffichage(actor) {
 
 Hooks.once("init", () => {
     Handlebars.registerHelper("getObjets", pourAffichage);
+    Handlebars.registerHelper("getTotalArmures", totalArmures);
     Handlebars.registerHelper("aBouclier", actor => getBoucliers(actor).length > 0);
     Handlebars.registerHelper("getQualites", () => QUALITES.map((q, i) => ({ ...q, cle: i })));
     Handlebars.registerHelper("getTypesObjet", () => {
@@ -200,13 +230,12 @@ export async function changerPlace(actor, id, lieu) {
     if (!objet || !TYPES[objet.type].lieux.includes(lieu)) return;
     const prendre = !objet[lieu];
     if (prendre) {
-        for (const autre of Object.values(objets)) {
-            if (!autre || autre === objet) continue;
-            if (lieu !== "porte") autre[lieu] = false;                                        // une main ne tient qu'un objet
-            else if (TYPES[objet.type].armure && TYPES[autre.type]?.armure) autre.porte = false; // une seule armure
+        if (lieu === "porte") {
+            objet.droite = objet.gauche = false; // aucune limite au nombre d'objets portés
+        } else {
+            objet.porte = false;
+            for (const autre of Object.values(objets)) if (autre && autre !== objet) autre[lieu] = false; // une main ne tient qu'un objet
         }
-        if (lieu === "porte") objet.droite = objet.gauche = false;
-        else objet.porte = false;
     }
     objet[lieu] = prendre;
     await enregistrer(actor, objets);
@@ -224,7 +253,6 @@ export async function enregistrerObjet(actor, donnees, id = null) {
     const objet = { droite: false, gauche: false, porte: false, ...(objets[id] ?? {}), ...donnees };
     // Le type a pu changer : on libère les places devenues impossibles
     for (const lieu of Object.keys(PLACES)) if (!TYPES[objet.type].lieux.includes(lieu)) objet[lieu] = false;
-    if (!TYPES[objet.type].cible) objet.cible = "";
     objets[id ?? `objet_${foundry.utils.randomID()}`] = objet;
     await enregistrer(actor, objets);
 }
@@ -240,10 +268,9 @@ export function activerListeners(fiche, html) {
     let idEdite = null;
 
     const adapter = () => {
-        const cle = champ("type").val();
-        const type = TYPES[cle];
-        champ("cible").closest(".trait-field").toggle(Boolean(type.cible));
-        champ("aide").text(AIDES[cle] ?? (type.armure ? AIDES.armure : AIDES[type.groupe]));
+        const { defaut, aide } = getFamille(champ("type").val());
+        champ("cible").find('option[value=""]').text(defaut);
+        champ("aide").text(aide);
     };
     const ouvrir = (id, o) => {
         idEdite = id;
