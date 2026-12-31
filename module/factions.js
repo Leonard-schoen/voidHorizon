@@ -20,7 +20,7 @@
  */
 
 const FACTIONS = {
-    "caradoc":        { nom: "Compagnie Caradoc", principale: "#771717", secondaire: "#cfc421" },
+    "caradoc":        { nom: "Compagnie Caradoc", principale: "#771717", secondaire: "#383838" },
     "sauvignon":      { nom: "Sauvignon",         principale: "#201e7c", secondaire: "#cfc421" },
     "banniere-rouge": { nom: "Bannière rouge",    principale: "#a31515", secondaire: "#3b3b45" },
     "banniere-verte": { nom: "Bannière verte",    principale: "#1f5a32", secondaire: "#7a5200" },
