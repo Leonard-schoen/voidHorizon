@@ -1,6 +1,7 @@
 import VHItemSheet from "./module/sheets/VHItemSheet.js";
 import {voidHorizon} from "./module/config.js";
 import {registerSettings} from "./module/settings.js";
+import "./module/equipement.js";
 import "./module/defense.js";
 import "./scripts/heros-sheet.js";
 import "./scripts/npc-sheet.js";

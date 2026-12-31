@@ -39,7 +39,6 @@ const ID = "voidHorizon";
 
 const DEGRES = { "2d4": 1, "3d4": 2, "4d4": 3, "5d4": 4, "6d4": 5, "7d4": 6 };
 const DES_UNSAFE = { "2d4": "1d12", "3d4": "1d16", "4d4": "1d20", "5d4": "1d24", "6d4": "1d28", "7d4": "1d32" };
-const DES_QUALITE = { "0": "1d4", "1": "1d6", "2": "1d8", "3": "1d10", "4": "1d12", "5": "1d20" };
 
 const DEFENSES = {
     dodge:  { nom: "Esquive", icone: "fa-running",    stat: "agilite",    label: "Agilité",    bonus: "bonusEsquive" },
@@ -49,26 +48,20 @@ const DEFENSES = {
 
 /* ------------------------------ Calculs ------------------------------ */
 
-function bonusTraits(actor, cible) {
-    return Object.values(actor.system.traits ?? {})
-        .filter(t => t?.bonusTarget === cible)
-        .reduce((somme, t) => somme + (parseInt(t.bonusValue) || 0), 0);
-}
+// Traits + talismans et objets actifs
+const bonusTraits = (actor, cible) => voidHorizonFiche.bonusTraits(actor, cible);
 
-/** Effet de l'armure sur l'esquive : le même que sur l'Agilité (table ARMURES de scripts/heros-sheet.js). */
-const armureEsquive = actor => globalThis.voidHorizonFiche.getArmure(actor).agilite;
+/** Effet de l'armure sur l'esquive : le même que sur l'Agilité (table TYPES de module/equipement.js). */
+const armureEsquive = actor => voidHorizonEquipement.getArmure(actor).agilite;
 
 /** Bonus propre à une défense : traits, plus l'armure pour l'esquive. */
 function bonusDefense(actor, cible) {
     return bonusTraits(actor, cible) + (cible === "bonusEsquive" ? armureEsquive(actor) : 0);
 }
 
-function getBoucliers(actor) {
-    const armes = actor.system.weapons ?? {};
-    return [armes.primary, armes.secondary].filter(a => a?.type === "shield");
-}
+const getBoucliers = actor => voidHorizonEquipement.getBoucliers(actor);
 
-/** Bonus de Résistance d'un héros : valeur de la fiche + traits « Résistance ». */
+/** Bonus de Résistance d'un héros : valeur de la fiche + traits et objets « Résistance ». */
 export function getResistance(actor) {
     return (parseInt(actor.system.resistance?.value) || 0) + bonusTraits(actor, "resistance");
 }
@@ -113,7 +106,7 @@ function formuleDefense(actor, type) {
     if (bonus) morceaux.push(bonus);
     if (type === "block") {
         const boucliers = getBoucliers(actor);
-        if (boucliers.length) morceaux.push(DES_QUALITE[boucliers[0].rank] ?? "1d4");
+        if (boucliers.length) morceaux.push(voidHorizonEquipement.getDeQualite(boucliers[0].qualite));
         const bonusBouclier = boucliers.reduce((somme, b) => somme + (parseInt(b.bonus) || 0), 0);
         if (bonusBouclier > 0) morceaux.push(bonusBouclier);
     }
@@ -413,7 +406,7 @@ Hooks.once("init", () => {
         const bonus = bonusDefense(actor, cible);
         return bonus < 0 ? `${bonus}` : `+${bonus}`;
     });
-    Handlebars.registerHelper("getDetailEsquive", actor => `Traits : ${bonusTraits(actor, "bonusEsquive")} / Armure : ${armureEsquive(actor)}`);
+    Handlebars.registerHelper("getDetailEsquive", actor => `Traits et objets : ${bonusTraits(actor, "bonusEsquive")} / Armure : ${armureEsquive(actor)}`);
     Handlebars.registerHelper("getGarde", actor => {
         const garde = getGarde(actor);
         return garde ? { ...garde, nom: DEFENSES[garde.type]?.nom } : null;

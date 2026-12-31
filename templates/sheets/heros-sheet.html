@@ -51,18 +51,17 @@
             </div>
         </div>
         <div class="main-content">
+            <!-- Mouvement disponible, sur toute la largeur : les cartes et le cadre Défense commencent ainsi à la même hauteur -->
+            <div class="vh-mouvement">
+                <i class="fas fa-running"></i>
+                <span>Mouvement</span>
+                <strong>{{getMovementAvailable system.agilite.value actor}}m</strong>
+                <span class="vh-cases">{{getMovementSquares system.agilite.value actor}} cases</span>
+            </div>
             <div class="stats-health-row">
                 <div class="main">
                     <div class="main-fiche">
                         <div>
-                            <!-- Mouvement disponible, selon l'Agilité et l'armure -->
-                            <div class="vh-mouvement">
-                                <i class="fas fa-running"></i>
-                                <span>Mouvement</span>
-                                <strong>{{getMovementAvailable system.agilite.value actor}}m</strong>
-                                <span class="vh-cases">{{getMovementSquares system.agilite.value actor}} cases</span>
-                            </div>
-
                             <!-- Caractéristiques : une carte par ligne de la table CARACTERISTIQUES (heros-sheet.js) -->
                             <div class="vh-caracs">
                                 <div class="stats-grid">
@@ -124,272 +123,115 @@
                                     </div>
                                 </div>
 
-                                <!-- Contenu de l'onglet Équipement -->
+                                <!-- Contenu de l'onglet Équipement (logique : module/equipement.js) -->
                                 <div class="tab-content active" data-tab="equipment">
-                                    <div class="weapons-section read-only">
-                                        <div class="weapons-grid">
-                                            <!-- Main Principale -->
-                                            <div class="weapon-slot primary-weapon">
-                                                <h3>Main Principale</h3>
-                                                <div class="weapon-form">
-                                                    <div class="weapon-field">
-                                                        <label>Nom de l'arme:</label>
-                                                        <input type="text" name="system.weapons.primary.name"
-                                                            value="{{actor.system.weapons.primary.name}}"
-                                                            placeholder="Nom de l'arme" class="edit-mode">
-                                                        <div class="read-mode">{{actor.system.weapons.primary.name}}
-                                                        </div>
+                                    <div class="vh-equipement">
+                                        <div class="traits-header">
+                                            <h3>Équipement</h3>
+                                            <button type="button" class="create-trait-btn" id="objet-ajouter">
+                                                <i class="fas fa-plus"></i> Ajouter un objet
+                                            </button>
+                                        </div>
+
+                                        <div class="trait-form-container" id="objet-form-container" style="display: none;">
+                                            <div class="trait-form">
+                                                <h4>Nouvel objet</h4>
+                                                <div class="trait-form-fields">
+                                                    <div class="trait-field">
+                                                        <label>Nom:</label>
+                                                        <input type="text" id="objet-nom" placeholder="Nom de l'objet" data-no-save="true" />
                                                     </div>
-                                                    <div class="weapon-field">
-                                                        <label>Type:</label>
-                                                        <select name="system.weapons.primary.type" class="edit-mode">
-                                                            <option value="strength" {{selected "strength"
-                                                                actor.system.weapons.primary.type}}>Force (Martialité)
-                                                            </option>
-                                                            <option value="agility" {{selected "agility"
-                                                                actor.system.weapons.primary.type}}>Agilité (Agilité)
-                                                            </option>
-                                                            <option value="acuite" {{selected "acuite"
-                                                                actor.system.weapons.primary.type}}>Acuité (Acuité)
-                                                            </option>
-                                                            <option value="shield" {{selected "shield"
-                                                                actor.system.weapons.primary.type}}>Bouclier</option>
-                                                        </select>
-                                                        <div class="read-mode">{{#if (eq
-                                                            actor.system.weapons.primary.type "strength")}}Force
-                                                            (Martialité){{else if (eq actor.system.weapons.primary.type
-                                                            "agility")}}Agilité (Agilité){{else if (eq
-                                                            actor.system.weapons.primary.type
-                                                            "acuite")}}Acuité (Acuité){{else if (eq
-                                                            actor.system.weapons.primary.type
-                                                            "shield")}}Bouclier{{else}}Non défini{{/if}}</div>
-                                                    </div>
-                                                    <div class="weapon-field">
-                                                        <label>Qualité:</label>
-                                                        <select name="system.weapons.primary.rank" class="edit-mode">
-                                                            <option value="0" {{selected "0"
-                                                                actor.system.weapons.primary.rank}}>Équipement brisé
-                                                                (1d4)
-                                                            </option>
-                                                            <option value="1" {{selected "1"
-                                                                actor.system.weapons.primary.rank}}>Équipement commun
-                                                                (1d6)</option>
-                                                            <option value="2" {{selected "2"
-                                                                actor.system.weapons.primary.rank}}>Équipement de
-                                                                qualité (1d8)</option>
-                                                            <option value="3" {{selected "3"
-                                                                actor.system.weapons.primary.rank}}>Équipement rare
-                                                                (1d10)</option>
-                                                            <option value="4" {{selected "4"
-                                                                actor.system.weapons.primary.rank}}>Équipement
-                                                                exceptionnel (1d12)</option>
-                                                            <option value="5" {{selected "5"
-                                                                actor.system.weapons.primary.rank}}>Équipement
-                                                                légendaire (1d20)</option>
-                                                        </select>
-                                                        <div class="read-mode">{{getWeaponQualityLabel
-                                                            actor.system.weapons.primary.rank}} ({{getWeaponQualityDice
-                                                            actor.system.weapons.primary.rank}})
-                                                        </div>
-                                                    </div>
-                                                    <div class="weapon-field">
-                                                        <label>Bonus:</label>
-                                                        <input type="number" name="system.weapons.primary.bonus"
-                                                            value="{{actor.system.weapons.primary.bonus}}" min="-5"
-                                                            max="10" placeholder="0" class="edit-mode">
-                                                        <div class="read-mode">{{#if (gt
-                                                            actor.system.weapons.primary.bonus
-                                                            0)}}+{{/if}}{{actor.system.weapons.primary.bonus}}</div>
-                                                    </div>
-                                                    <div class="weapon-field">
+                                                    <div class="trait-field">
                                                         <label>Description:</label>
-                                                        <textarea name="system.weapons.primary.description"
-                                                            placeholder="Description de l'arme"
-                                                            class="edit-mode">{{actor.system.weapons.primary.description}}</textarea>
-                                                        <div class="read-mode">
-                                                            {{actor.system.weapons.primary.description}}</div>
+                                                        <textarea id="objet-description" placeholder="Description de l'objet" rows="2" data-no-save="true"></textarea>
                                                     </div>
-                                                    <div class="weapon-roll-buttons {{#if (eq actor.system.weapons.primary.type "
-                                                        shield")}}hidden{{/if}}">
-                                                        <button type="button" class="roll-weapon-btn safe read-mode"
-                                                            data-weapon="primary" data-mode="safe"
-                                                            title="Lancer les dés en mode Prudent pour l'arme principale">
-                                                            <i class="fas fa-shield-alt"></i> Prudent
-                                                        </button>
-                                                        <button type="button" class="roll-weapon-btn unsafe read-mode"
-                                                            data-weapon="primary" data-mode="unsafe"
-                                                            title="Lancer les dés en mode Risqué pour l'arme principale">
-                                                            <i class="fas fa-sword"></i> Risqué
-                                                        </button>
+                                                    <div class="trait-field">
+                                                        <label>Type:</label>
+                                                        <select id="objet-type" data-no-save="true">
+                                                            {{#each (getTypesObjet)}}
+                                                            <optgroup label="{{nom}}">
+                                                                {{#each types}}<option value="{{cle}}">{{nom}}</option>{{/each}}
+                                                            </optgroup>
+                                                            {{/each}}
+                                                        </select>
                                                     </div>
-                                                    <div class="weapon-dice-ranges {{#if (eq actor.system.weapons.primary.type "
-                                                        shield")}}hidden{{/if}}">
-                                                        <span class="range-info weapon-safe-range">
-                                                            <i class="fas fa-shield-alt"></i> <span
-                                                                class="range-value">Calculé...</span>
-                                                        </span>
-                                                        <span class="bonus-display weapon-bonus-display"></span>
-                                                        <span class="range-info weapon-unsafe-range">
-                                                            <i class="fas fa-skull-crossbones"></i> <span
-                                                                class="range-value">Calculé...</span>
-                                                        </span>
+                                                    <div class="trait-field">
+                                                        <label>Qualité:</label>
+                                                        <select id="objet-qualite" data-no-save="true">
+                                                            {{#each (getQualites)}}
+                                                            <option value="{{cle}}">{{nom}} ({{de}})</option>
+                                                            {{/each}}
+                                                        </select>
+                                                    </div>
+                                                    <div class="trait-field">
+                                                        <label>Bonus:</label>
+                                                        <input type="number" id="objet-bonus" min="-5" max="10" placeholder="+0" data-no-save="true" />
+                                                    </div>
+                                                    <div class="trait-field">
+                                                        <label>Bonus sur:</label>
+                                                        <select id="objet-cible" data-no-save="true">
+                                                            <option value="">Aucun</option>
+                                                            <option value="martialite">Martialité</option>
+                                                            <option value="pimpance">Pimpance</option>
+                                                            <option value="acuite">Acuité</option>
+                                                            <option value="arcane">Arcane</option>
+                                                            <option value="agilite">Agilité</option>
+                                                            <option value="armor">Armure</option>
+                                                            <option value="constitution">Constitution</option>
+                                                            <option value="mana">Énergie</option>
+                                                            <option value="mouvement">Mouvement (cases)</option>
+                                                            <option value="resistance">Résistance (toutes les défenses)</option>
+                                                            <option value="bonusEsquive">Esquive</option>
+                                                            <option value="bonusBlocage">Blocage</option>
+                                                            <option value="bonusParade">Parade</option>
+                                                        </select>
                                                     </div>
                                                 </div>
-                                            </div>
-
-                                            <!-- Main Secondaire -->
-                                            <div class="weapon-slot secondary-weapon">
-                                                <h3>Main Secondaire</h3>
-                                                <div class="weapon-form">
-                                                    <div class="weapon-field">
-                                                        <label>Nom de l'arme:</label>
-                                                        <input type="text" name="system.weapons.secondary.name"
-                                                            value="{{actor.system.weapons.secondary.name}}"
-                                                            placeholder="Nom de l'arme" class="edit-mode">
-                                                        <div class="read-mode">{{actor.system.weapons.secondary.name}}
-                                                        </div>
-                                                    </div>
-                                                    <div class="weapon-field">
-                                                        <label>Type:</label>
-                                                        <select name="system.weapons.secondary.type" class="edit-mode">
-                                                            <option value="strength" {{selected "strength"
-                                                                actor.system.weapons.secondary.type}}>Force (Martialité)
-                                                            </option>
-                                                            <option value="agility" {{selected "agility"
-                                                                actor.system.weapons.secondary.type}}>Agilité (Agilité)
-                                                            </option>
-                                                            <option value="acuite" {{selected "acuite"
-                                                                actor.system.weapons.secondary.type}}>Acuité (Acuité)
-                                                            </option>
-                                                            <option value="shield" {{selected "shield"
-                                                                actor.system.weapons.secondary.type}}>Bouclier</option>
-                                                        </select>
-                                                        <div class="read-mode">{{#if (eq
-                                                            actor.system.weapons.secondary.type "strength")}}Force
-                                                            (Martialité){{else if (eq
-                                                            actor.system.weapons.secondary.type "agility")}}Agilité
-                                                            (Agilité){{else if (eq actor.system.weapons.secondary.type
-                                                            "acuite")}}Acuité (Acuité){{else if (eq
-                                                            actor.system.weapons.secondary.type
-                                                            "shield")}}Bouclier{{else}}Non défini{{/if}}</div>
-                                                    </div>
-                                                    <div class="weapon-field">
-                                                        <label>Qualité:</label>
-                                                        <select name="system.weapons.secondary.rank" class="edit-mode">
-                                                            <option value="0" {{selected "0"
-                                                                actor.system.weapons.secondary.rank}}>Équipement brisé
-                                                                (1d4)</option>
-                                                            <option value="1" {{selected "1"
-                                                                actor.system.weapons.secondary.rank}}>Équipement commun
-                                                                (1d6)</option>
-                                                            <option value="2" {{selected "2"
-                                                                actor.system.weapons.secondary.rank}}>Équipement de
-                                                                qualité (1d8)</option>
-                                                            <option value="3" {{selected "3"
-                                                                actor.system.weapons.secondary.rank}}>Équipement rare
-                                                                (1d10)</option>
-                                                            <option value="4" {{selected "4"
-                                                                actor.system.weapons.secondary.rank}}>Équipement
-                                                                exceptionnel (1d12)</option>
-                                                            <option value="5" {{selected "5"
-                                                                actor.system.weapons.secondary.rank}}>Équipement
-                                                                légendaire (1d20)</option>
-                                                        </select>
-                                                        <div class="read-mode">{{getWeaponQualityLabel
-                                                            actor.system.weapons.secondary.rank}}
-                                                            ({{getWeaponQualityDice
-                                                            actor.system.weapons.secondary.rank}})
-                                                        </div>
-                                                    </div>
-                                                    <div class="weapon-field">
-                                                        <label>Bonus:</label>
-                                                        <input type="number" name="system.weapons.secondary.bonus"
-                                                            value="{{actor.system.weapons.secondary.bonus}}" min="-5"
-                                                            max="10" placeholder="0" class="edit-mode">
-                                                        <div class="read-mode">{{#if (gt
-                                                            actor.system.weapons.secondary.bonus
-                                                            0)}}+{{/if}}{{actor.system.weapons.secondary.bonus}}</div>
-                                                    </div>
-                                                    <div class="weapon-field">
-                                                        <label>Description:</label>
-                                                        <textarea name="system.weapons.secondary.description"
-                                                            placeholder="Description de l'arme"
-                                                            class="edit-mode">{{actor.system.weapons.secondary.description}}</textarea>
-                                                        <div class="read-mode">
-                                                            {{actor.system.weapons.secondary.description}}</div>
-                                                    </div>
-                                                    <div class="weapon-roll-buttons {{#if (eq actor.system.weapons.secondary.type "
-                                                        shield")}}hidden{{/if}}">
-                                                        <button type="button" class="roll-weapon-btn safe read-mode"
-                                                            data-weapon="secondary" data-mode="safe"
-                                                            title="Lancer les dés en mode Prudent pour l'arme secondaire">
-                                                            <i class="fas fa-shield-alt"></i> Prudent
-                                                        </button>
-                                                        <button type="button" class="roll-weapon-btn unsafe read-mode"
-                                                            data-weapon="secondary" data-mode="unsafe"
-                                                            title="Lancer les dés en mode Risqué pour l'arme secondaire">
-                                                            <i class="fas fa-sword"></i> Risqué
-                                                        </button>
-                                                    </div>
-                                                    <div class="weapon-dice-ranges {{#if (eq actor.system.weapons.secondary.type "
-                                                        shield")}}hidden{{/if}}">
-                                                        <span class="range-info weapon-safe-range">
-                                                            <i class="fas fa-shield-alt"></i> <span
-                                                                class="range-value">Calculé...</span>
-                                                        </span>
-                                                        <span class="bonus-display weapon-bonus-display"></span>
-                                                        <span class="range-info weapon-unsafe-range">
-                                                            <i class="fas fa-skull-crossbones"></i> <span
-                                                                class="range-value">Calculé...</span>
-                                                        </span>
-                                                    </div>
+                                                <p class="vh-objet-aide" id="objet-aide"></p>
+                                                <div class="trait-form-actions">
+                                                    <button type="button" class="trait-save-btn" id="objet-enregistrer">
+                                                        <i class="fas fa-save"></i> Sauvegarder
+                                                    </button>
+                                                    <button type="button" class="trait-cancel-btn" id="objet-annuler">
+                                                        <i class="fas fa-times"></i> Annuler
+                                                    </button>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <!-- Section Armure -->
-                                        <div class="weapon-slot armor-slot">
-                                            <h3>Armure</h3>
-                                            <div class="weapon-form">
-                                                <div class="weapon-field">
-                                                    <label>Nom de l'armure:</label>
-                                                    <input type="text" name="system.armor.name"
-                                                        value="{{actor.system.armor.name}}"
-                                                        placeholder="Nom de l'armure" class="edit-mode"
-                                                        data-no-save="true">
-                                                    <div class="read-mode">{{actor.system.armor.name}}</div>
+                                        {{#each (getObjets actor)}}
+                                        <div class="vh-objet {{#if actif}}actif{{/if}}" data-objet="{{id}}">
+                                            <div class="vh-places">
+                                                {{#each places}}
+                                                <button type="button" class="vh-place {{cle}} {{#if on}}on{{/if}}" data-place="{{cle}}" title="{{aide}}" aria-label="{{aide}}" {{#unless possible}}disabled{{/unless}}>{{{icone}}}</button>
+                                                {{/each}}
+                                            </div>
+                                            <div class="vh-objet-corps">
+                                                <div class="vh-objet-titre"><strong>{{nom}}</strong> <span>{{typeNom}}</span></div>
+                                                <div class="vh-objet-infos">
+                                                    <span class="vh-qualite q{{qualite}}">{{qualiteNom}}{{#if de}} ({{de}}){{/if}}</span>
+                                                    {{#each effets}}<span class="vh-effet">{{this}}</span>{{/each}}
                                                 </div>
-
-                                                <div class="weapon-field">
-                                                    <label>Type d'armure:</label>
-                                                    <select name="system.armor.type" class="edit-mode"
-                                                        data-no-save="true">
-                                                        {{#each (getArmures actor)}}
-                                                        <option value="{{cle}}" {{#if choisi}}selected{{/if}}>{{texte}}</option>
-                                                        {{/each}}
-                                                    </select>
-                                                    <div class="read-mode">
-                                                        {{#each (getArmures actor)}}{{#if choisi}}{{texte}}{{/if}}{{/each}}
-                                                    </div>
-                                                </div>
-
-                                                <div class="weapon-field">
-                                                    <label>Description:</label>
-                                                    <textarea name="system.armor.description"
-                                                        placeholder="Description de l'armure" class="edit-mode"
-                                                        data-no-save="true">{{actor.system.armor.description}}</textarea>
-                                                    <div class="read-mode">{{actor.system.armor.description}}</div>
-                                                </div>
+                                                {{#if description}}<div class="vh-objet-description">{{description}}</div>{{/if}}
+                                            </div>
+                                            {{#if attaque}}
+                                            <div class="vh-attaque">
+                                                <button type="button" class="roll-weapon-btn safe" data-mode="safe" title="Attaquer en mode Prudent">
+                                                    <i class="fas fa-shield-alt"></i><span>Prudent</span><span>{{attaque.safe}}</span>
+                                                </button>
+                                                <button type="button" class="roll-weapon-btn unsafe" data-mode="unsafe" title="Attaquer en mode Risqué">
+                                                    <i class="fas fa-skull-crossbones"></i><span>Risqué</span><span>{{attaque.unsafe}}</span>
+                                                </button>
+                                            </div>
+                                            {{/if}}
+                                            <div class="vh-objet-actions">
+                                                <button type="button" class="vh-objet-editer" title="Modifier" aria-label="Modifier"><i class="fas fa-edit"></i></button>
+                                                <button type="button" class="vh-objet-supprimer" title="Supprimer" aria-label="Supprimer"><i class="fas fa-trash"></i></button>
                                             </div>
                                         </div>
-                                    </div>
-
-                                    <!-- Bouton d'édition discret -->
-                                    <div class="weapons-edit-mode-button" id="weapons-edit-button">
-                                        <button type="button" class="toggle-weapons-edit-mode subtle-edit-btn"
-                                            title="Cliquer pour éditer, cliquer à nouveau pour sauvegarder">
-                                            <i class="fas fa-edit"></i>
-                                        </button>
+                                        {{else}}
+                                        <p class="vh-objet-vide">Aucun objet. Ajoute une arme, une armure ou un talisman pour commencer.</p>
+                                        {{/each}}
                                     </div>
                                 </div>
                             </div>
@@ -637,42 +479,9 @@
                                 <div class="resource">
                                     <label>Armure</label>
                                     <div class="resource-value" 
-                                         data-tooltip="Base: {{actor.system.resources.armor.value}}
-Équipement: {{getBoucliersArmure actor}}
-Traits: {{#if (gt actor.system.traitBonuses.armor 0)}}+{{/if}}{{actor.system.traitBonuses.armor}}
-Boucliers: {{#if (eq actor.system.weapons.primary.type 'shield')}}{{#if (gt actor.system.weapons.primary.bonus 0)}}+{{/if}}{{actor.system.weapons.primary.bonus}}{{/if}}{{#if (eq actor.system.weapons.secondary.type 'shield')}}{{#if (gt actor.system.weapons.secondary.bonus 0)}}+{{/if}}{{actor.system.weapons.secondary.bonus}}{{/if}}
-Total: {{getTotalArmor actor}}">
+                                         data-tooltip="{{getDetailBoucliers actor}}">
                                         <input type="number" name="system.resources.armor.value"
                                             value="{{actor.system.resources.armor.value}}" min="0" data-no-save="true" />
-                                    </div>
-                                    <!-- Affichage détaillé des sources de bonus d'armure (masqué, remplacé par tooltip) -->
-                                    <div class="armor-breakdown hidden">
-                                        <div class="armor-source">
-                                            <span class="source-label">Base:</span>
-                                            <span class="source-value">{{actor.system.resources.armor.value}}</span>
-                                        </div>
-                                        <div class="armor-source">
-                                            <span class="source-label">Équipement:</span>
-                                            <span class="source-value">{{getBoucliersArmure actor}}</span>
-                                        </div>
-                                        <div class="armor-source">
-                                            <span class="source-label">Traits:</span>
-                                            <span class="source-value">{{#if (gt actor.system.traitBonuses.armor
-                                                0)}}+{{/if}}{{actor.system.traitBonuses.armor}}</span>
-                                        </div>
-                                        <div class="armor-source">
-                                            <span class="source-label">Boucliers:</span>
-                                            <span class="source-value">{{#if (eq actor.system.weapons.primary.type 'shield')}}{{#if (gt
-                                                actor.system.weapons.primary.bonus
-                                                0)}}+{{/if}}{{actor.system.weapons.primary.bonus}}{{/if}}{{#if (eq
-                                                actor.system.weapons.secondary.type 'shield')}}{{#if (gt
-                                                actor.system.weapons.secondary.bonus
-                                                0)}}+{{/if}}{{actor.system.weapons.secondary.bonus}}{{/if}}</span>
-                                        </div>
-                                        <div class="armor-source total">
-                                            <span class="source-label">Total:</span>
-                                            <span class="source-value">{{getTotalArmor actor}}</span>
-                                        </div>
                                     </div>
                                 </div>
                                 <div class="stat">
@@ -758,8 +567,7 @@ Total: {{getTotalResistance actor}}">
                                             title="Lancer un dé d'esquive (jet d'Agilité risqué + bonus d'esquive + armure + Résistance)">
                                             <i class="fas fa-running"></i> Esquive
                                         </button>
-                                        {{#if (or (eq actor.system.weapons.primary.type "shield") (eq
-                                        actor.system.weapons.secondary.type "shield"))}}
+                                        {{#if (aBouclier actor)}}
                                         <button type="button" class="resistance-roll-btn block" data-action="block"
                                             title="Lancer un dé de blocage (jet de Martialité risqué + bonus de blocage + jet de qualité du bouclier + bonus du bouclier + Résistance)">
                                             <i class="fas fa-shield-alt"></i> Blocage

@@ -2616,8 +2616,8 @@ textarea:focus {
 .vh-carac .roll-dice-btn.unsafe { background: #c0281d; }
 .vh-carac .roll-dice-btn:hover { transform: none; filter: brightness(1.15); }
 .vh-carac .safe-range, .vh-carac .unsafe-range { font-weight: 400; }
-/* Mouvement, sur une ligne au-dessus des cartes */
-.vh-mouvement { display: flex; align-items: baseline; gap: 6px; margin: 0 0 8px; color: #800000; font-size: 14px; }
+/* Mouvement, sur une ligne et toute la largeur, au-dessus des cartes et du cadre Défense */
+.vh-mouvement { display: flex; align-items: baseline; gap: 6px; width: 100%; margin: 0 0 -8px; color: #800000; font-size: 14px; }
 .vh-mouvement span:first-of-type { font-weight: bold; }
 .vh-mouvement strong { color: #333; font-size: 16px; }
 .vh-mouvement .vh-cases { color: #4a4740; }
@@ -2635,4 +2635,59 @@ textarea:focus {
 /* Fiche très étroite : les boutons passent sous le nom et le rang */
 @container caracs (max-width: 570px) {
     .vh-carac { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tete rang" "boutons boutons"; gap: 6px; }
+}
+
+/* ---------- Équipement (voir module/equipement.js) ---------- */
+.vh-equipement { container: equipement / inline-size; padding: 14px; background: rgba(255, 255, 255, 0.55); border: 1px solid #800000; border-radius: 6px; }
+.vh-objet { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 8px; border: 1px solid rgba(128, 0, 0, 0.25); border-radius: 6px; text-align: left; }
+.vh-objet + .vh-objet { margin-top: 6px; }
+/* Un objet tenu ou porté ressort, les autres sont en retrait */
+.vh-objet.actif { background: rgba(255, 255, 255, 0.75); border-color: #800000; }
+.vh-places { display: flex; gap: 4px; }
+.heros-sheet .vh-place { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; min-height: 0; margin: 0; padding: 0; background: rgba(255, 255, 255, 0.7); border: 1px solid #8d877a; border-radius: 4px; box-shadow: none; color: #5f5a50; font-size: 16px; line-height: 1; cursor: pointer; }
+.heros-sheet .vh-place i { margin: 0; font-size: 16px; }
+.heros-sheet .vh-place .vh-miroir { transform: scaleX(-1); }
+.heros-sheet .vh-place svg { width: 19px; height: 19px; fill: currentColor; }
+.heros-sheet .vh-place svg .trait { fill: none; stroke: white; stroke-width: 1.4; stroke-linecap: round; }
+.heros-sheet .vh-place small { position: absolute; right: 2px; bottom: 1px; font-size: 9px; font-weight: bold; line-height: 1; }
+.heros-sheet .vh-place:hover:not(:disabled) { border-color: #800000; color: #800000; }
+.heros-sheet .vh-place.on, .heros-sheet .vh-place.on:hover { background: #800000; border-color: #800000; color: white; }
+.heros-sheet .vh-place.on svg .trait { stroke: #800000; }
+.heros-sheet .vh-place:disabled { opacity: 0.22; cursor: not-allowed; }
+.vh-objet-titre strong { color: #800000; font-size: 15px; }
+.vh-objet-titre span { margin-left: 4px; color: #4a4740; font-size: 12px; }
+.vh-objet-infos { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; font-size: 13px; }
+.vh-qualite { font-weight: bold; }
+.vh-qualite.q0 { color: #6b675e; }
+.vh-qualite.q1 { color: #333333; }
+.vh-qualite.q2 { color: #1f6b2a; }
+.vh-qualite.q3 { color: #1a56b0; }
+.vh-qualite.q4 { color: #6f2da8; }
+.vh-qualite.q5 { color: #a34700; }
+.vh-effet { color: #333; }
+.vh-objet-description { margin-top: 3px; color: #4a4740; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
+.vh-attaque { display: grid; gap: 4px; width: 140px; }
+.heros-sheet .vh-attaque .roll-weapon-btn { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 26px; min-height: 0; margin: 0; padding: 0 8px; border: none; border-radius: 4px; box-shadow: none; color: white; font-size: 13px; font-weight: 600; line-height: 26px; white-space: nowrap; }
+.heros-sheet .vh-attaque .roll-weapon-btn.safe { background: #2f7d36; }
+.heros-sheet .vh-attaque .roll-weapon-btn.unsafe { background: #c0281d; }
+.heros-sheet .vh-attaque .roll-weapon-btn:hover { transform: none; filter: brightness(1.15); }
+.heros-sheet .vh-attaque .roll-weapon-btn i { margin: 0; font-size: 12px; }
+.vh-attaque span:last-child { font-weight: 400; }
+.vh-objet-actions { grid-column: -2 / -1; grid-row: 1; justify-self: end; display: flex; gap: 2px; }
+.vh-equipement .traits-header { margin-bottom: 10px; padding-bottom: 6px; border-bottom-width: 1px; }
+.heros-sheet #objet-ajouter { width: auto; height: 28px; min-height: 0; margin: 0; padding: 0 10px; background: #800000; border: none; border-radius: 4px; box-shadow: none; color: white; font-size: 13px; font-weight: 600; line-height: 28px; white-space: nowrap; }
+.heros-sheet #objet-ajouter:hover { background: #9c1c1c; transform: none; }
+.heros-sheet .vh-objet-actions button { width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; background: none; border: none; box-shadow: none; color: #800000; font-size: 13px; line-height: 26px; cursor: pointer; }
+.heros-sheet .vh-objet-actions button i { margin: 0; }
+.vh-objet-aide { margin: -8px 0 14px; color: #4a4740; font-size: 13px; text-align: center; }
+.vh-objet-vide { margin: 8px 0; color: #4a4740; text-align: center; }
+/* Fiche resserrée : les attaques passent sous l'objet, côte à côte */
+@container equipement (max-width: 560px) {
+    .vh-objet { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+    .vh-attaque { grid-column: 1 / -1; grid-row: 2; grid-template-columns: 1fr 1fr; width: auto; }
+}
+@container equipement (max-width: 330px) {
+    .vh-objet { grid-template-columns: minmax(0, 1fr) auto; }
+    .vh-objet-corps { grid-column: 1 / -1; grid-row: 2; }
+    .vh-attaque { grid-row: 3; }
 }

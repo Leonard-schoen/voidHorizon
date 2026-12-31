@@ -18,9 +18,10 @@ const NOMS_BONUS = {
     bonusEsquive: "Esquive", bonusBlocage: "Blocage", bonusParade: "Parade"
 };
 
-/** Somme des traits qui visent une cible (« Bonus sur » dans le formulaire). */
+/** Bonus sur une cible : traits + talismans et objets tenus ou portés. */
 const bonusTraits = (actor, cible) => Object.values(actor.system.traits ?? {})
-    .reduce((total, t) => total + (t?.bonusTarget === cible ? parseInt(t.bonusValue) || 0 : 0), 0);
+    .reduce((total, t) => total + (t?.bonusTarget === cible ? parseInt(t.bonusValue) || 0 : 0), 0)
+    + voidHorizonEquipement.bonusObjets(actor, cible);
 
 /** Somme d'un bonus permanent porté par les compétences : "manaBonus" ou "mouvementBonus". */
 const bonusCompetences = (actor, champ) => Object.values(actor.system.skills ?? {})
@@ -46,31 +47,33 @@ const CARACTERISTIQUES = {
 };
 const DES_RANG = ["2d4", "3d4", "4d4", "5d4", "6d4", "7d4"];
 
-// Types d'armure : boucliers donnés, effet sur les jets d'Agilité, effet sur le mouvement en mètres (1 case = 1.5m).
-// C'est le seul endroit où régler ces valeurs : calculs, textes et bulles d'aide en découlent.
-const ARMURES = {
-    tissu:   { nom: "Tissu",   boucliers: 0, agilite: 2,  mouvement: 3 },
-    legere:  { nom: "Légère",  boucliers: 1, agilite: 0,  mouvement: 1.5 },
-    lourde:  { nom: "Lourde",  boucliers: 2, agilite: -2, mouvement: -1.5 },
-    blindee: { nom: "Blindée", boucliers: 4, agilite: -5, mouvement: -3 }
-};
+// Armures, armes et objets : voir module/equipement.js
+
 // Mouvement en mètres, avant l'effet de l'armure : 4 cases pour un Gourd (rang 1), 9 pour un Félin (rang 6).
 // L'armure ne fait jamais descendre sous le minimum de 4 cases.
 const MOUVEMENT_BASE = 6;       // rang 1 d'Agilité
 const MOUVEMENT_PAR_RANG = 1.5; // une case de plus par rang
 const MOUVEMENT_MIN = 6;
 const METRES_PAR_CASE = 1.5;
-const getArmure = actor => ARMURES[actor.system.armor?.type] ?? ARMURES.tissu;
+const getArmure = actor => voidHorizonEquipement.getArmure(actor);
 const signe = n => (n < 0 ? `${n}` : `+${n}`);
 
 /** Mouvement en mètres : rang d'Agilité + armure + bonus en cases des traits et compétences. */
 function getMouvement(actor, agilite = actor.system.agilite?.value) {
     const rang = Math.max(1, DES_RANG.indexOf(agilite) + 1);
-    const armure = actor.system.armor ? getArmure(actor).mouvement : 0; // les PNJ n'ont pas d'armure
+    const armure = actor.type === "npc" ? 0 : getArmure(actor).mouvement; // les PNJ n'ont pas d'armure
     const cases = bonusTraits(actor, "mouvement") + bonusCompetences(actor, "mouvementBonus");
     const total = MOUVEMENT_BASE + (rang - 1) * MOUVEMENT_PAR_RANG + armure + cases * METRES_PAR_CASE;
     return Math.max(MOUVEMENT_MIN, total);
 }
+
+const getConstitution = actor => (parseInt(actor.system.constitution?.value) || 0) + bonusTraits(actor, "constitution");
+
+/** Points de boucliers : valeur de la fiche + équipement + traits et objets. */
+const getBoucliersMax = actor => Math.max(0, (parseInt(actor.system.resources?.armor?.value) || 0)
+    + voidHorizonEquipement.getBoucliersEquipement(actor) + bonusTraits(actor, "armor"));
+
+const getNomBonus = cible => NOMS_BONUS[cible] ?? cible;
 
 /** Tout ce qu'une carte de caractéristique affiche : rang, bonus et plages de dés. */
 function getCaracteristique(actor, cle) {
@@ -89,14 +92,14 @@ function getCaracteristique(actor, cle) {
         unsafe: plage(1, 8 + 4 * rang),
         bonus: signe(bonus),
         sens: bonus > 0 ? "plus" : bonus < 0 ? "moins" : "nul",
-        detail: `Traits : ${signe(traits)}` + (armure ? ` / Armure : ${signe(armure)}` : ""),
+        detail: `Traits et objets : ${signe(traits)}` + (armure ? ` / Armure : ${signe(armure)}` : ""),
         options: rangs.map((n, i) => ({ nom: n, rang: i + 1, de: DES_RANG[i], choisi: i + 1 === rang, atteint: i < rang }))
     };
 }
 
 // Pour module/defense.js, et pour vérifier un calcul dans la console :
 // voidHorizonFiche.getMouvement(_token.actor)
-globalThis.voidHorizonFiche = { getArmure, getMouvement, getManaMax, getCaracteristique };
+globalThis.voidHorizonFiche = { getMouvement, getManaMax, getCaracteristique, getBoucliersMax, getConstitution, bonusTraits, getNomBonus };
 
 class HeroSheet extends foundry.appv1.sheets.ActorSheet {
     /** @override */
@@ -215,26 +218,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         if (!data.actor.system.rank) data.actor.system.rank = { value: "" };
         if (!data.actor.system.affinity) data.actor.system.affinity = { value: "aucune" };
         
-        // Initialiser les données d'armes si elles n'existent pas
-        if (!data.actor.system.weapons) {
-            data.actor.system.weapons = {
-                primary: { name: "", type: "strength", rank: "0", bonus: 0, description: "" },
-                secondary: { name: "", type: "strength", rank: "0", bonus: 0, description: "" }
-            };
-        }
-        if (!data.actor.system.weapons.primary) {
-            data.actor.system.weapons.primary = { name: "", type: "strength", rank: "0", bonus: 0, description: "" };
-        }
-        if (!data.actor.system.weapons.secondary) {
-            data.actor.system.weapons.secondary = { name: "", type: "strength", rank: "0", bonus: 0, description: "" };
-        }
-        
-                         // Initialiser les données d'armure si elles n'existent pas
-        if (!data.actor.system.armor) {
-            data.actor.system.armor = { name: "", type: "tissu", description: "" };
-        }
-        
-        // Ajouter les helpers pour le template
         data.isReadOnly = true; // Ajout d'un flag pour indiquer que nous sommes en mode lecture
         
         return data;
@@ -281,14 +264,8 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         // Gestion des changements d'affinité
         html.find('select[name="system.affinity.value"]').change(this._onSelectChange.bind(this));
         
-                 // Gestion des changements de type d'équipement (pour les boucliers)
-         html.find('select[name^="system.weapons."][name$=".type"]').change(this._onWeaponTypeChange.bind(this));
-         
-         // Gestion des changements d'armes et d'armure (sans sauvegarde automatique)
-         html.find('input[name^="system.weapons."], select[name^="system.weapons."], textarea[name^="system.weapons."], input[name^="system.armor."], textarea[name^="system.armor."]').change(this._onWeaponFieldChange.bind(this));
-         
-         // Gestion du mode édition/lecture des armes
-         html.find('.toggle-weapons-edit-mode').click(this._onToggleWeaponsEditMode.bind(this));
+        // Onglet Équipement : tout est dans module/equipement.js
+        voidHorizonEquipement.activerListeners(this, html);
         
         // Gestion des onglets Équipement/Traits
         const tabButtons = html.find('.tab-button');
@@ -429,9 +406,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         }
         
         const totalArmor = this._getTotalArmor(); // Utiliser l'armure totale avec bonus
-        
-        // Debug: Initialisation des boucliers
-        console.log(`ARMURE: base=${this.actor.system.resources?.armor?.value || 0}, traits=${this.actor.system.traitBonuses?.armor || 0}, équipement=${this._getArmorTypeBonus()}, boucliers=${this._getShieldBonus()}, TOTAL=${totalArmor}, dégâts=${armorDamage}`);
         
         // Les boucliers sont déjà générés par le template HTML
         // On doit juste mettre à jour leur état
@@ -617,12 +591,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             return;
         }
         
-        // Si c'est un champ d'armure d'équipement, l'ignorer complètement (géré par _onWeaponFieldChange)
-        if (name === "system.armor.bonus") {
-            console.log(`Champ d'armure d'équipement ${name} ignoré dans _onResourceChange (géré par _onWeaponFieldChange)`);
-            return;
-        }
-
         // Pour les autres champs numériques, pas de traitement automatique
         console.log(`Champ numérique non géré: ${name}`);
         console.log("=== Fin Debug Resource Change ===");
@@ -731,21 +699,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         }
         
         const field = input.name;
-        
-        // Si c'est un champ d'arme, utiliser le système de sauvegarde différée
-        if (field.includes('system.weapons.')) {
-            // Stocker le changement en mémoire sans sauvegarder
-            if (!this._pendingWeaponChanges) {
-                this._pendingWeaponChanges = {};
-            }
-            this._pendingWeaponChanges[field] = input.value;
-            
-            console.log(`Changement d'arme en attente pour ${field}: ${input.value}`);
-            
-            // Mettre à jour l'affichage local sans sauvegarder
-            this._updateLocalWeaponDisplay(field, input.value);
-            return;
-        }
         
         // Pour les autres champs texte, sauvegarder immédiatement
         const updateData = {};
@@ -966,18 +919,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
      * @private
      */
     _getTotalConstitution() {
-        const baseConstitution = parseInt(this.actor.system.constitution?.value) || 0;
-        const traitBonus = this.actor.system.traitBonuses?.constitution || 0;
-        
-        console.log(`=== Debug Constitution ===`);
-        console.log(`Base constitution: ${baseConstitution}`);
-        console.log(`Bonus traits: ${traitBonus}`);
-        console.log(`TraitBonuses object:`, this.actor.system.traitBonuses);
-        console.log(`Total: ${baseConstitution + traitBonus}`);
-        console.log(`=== Fin Debug Constitution ===`);
-        
-        // Note: Les bonus d'équipement pour la constitution pourront être ajoutés ici plus tard
-        return baseConstitution + traitBonus;
+        return getConstitution(this.actor);
     }
 
     /**
@@ -986,30 +928,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
      * @private
      */
              _getTotalArmor() {
-        const baseArmor = parseInt(this.actor.system.resources?.armor?.value) || 0;
-        const traitBonus = this.actor.system.traitBonuses?.armor || 0;
-        const equipmentBonus = this._getArmorTypeBonus();
-        
-        // Calculer le bonus des boucliers d'armes
-        let shieldBonus = 0;
-        if (this.actor.system.weapons?.primary?.type === 'shield') {
-            shieldBonus += parseInt(this.actor.system.weapons.primary.bonus) || 0;
-        }
-        if (this.actor.system.weapons?.secondary?.type === 'shield') {
-            shieldBonus += parseInt(this.actor.system.weapons.secondary.bonus) || 0;
-        }
-        
-        // Armure totale = base + équipement + traits + boucliers
-        const totalArmor = baseArmor + equipmentBonus + traitBonus + shieldBonus;
-        
-        // Debug temporaire pour tester le calcul
-        console.log(`CALCUL ARMURE: base=${baseArmor}, équipement=${equipmentBonus}, traits=${traitBonus}, boucliers=${shieldBonus}, TOTAL=${totalArmor}`);
-        
-        return totalArmor;
-    }
-
-    _getArmorTypeBonus() {
-        return getArmure(this.actor).boucliers;
+        return getBoucliersMax(this.actor);
     }
 
     /**
@@ -1048,144 +967,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             carte.querySelectorAll('.vh-points b').forEach((point, i) => point.classList.toggle('plein', i < c.rang));
         });
         
-        // Mettre à jour les ranges d'attaques d'armes
-        this._updateWeaponDiceRanges();
-    }
-
-    /**
-     * Met à jour les ranges d'attaques d'armes
-     * @private
-     */
-    _updateWeaponDiceRanges() {
-        // Mettre à jour les ranges pour les armes principales et secondaires
-        const weaponSlots = this.element.find('.weapon-slot:not(.armor-slot)');
-        
-        weaponSlots.each((index, slot) => {
-            const $slot = $(slot);
-            const weaponType = $slot.find('select[name*=".type"]').val() || 
-                              $slot.find('.read-mode').text().match(/\((.*?)\)/)?.[1]?.toLowerCase();
-            
-            if (weaponType && weaponType !== 'bouclier' && weaponType !== 'shield') {
-                // Déterminer quelle caractéristique est utilisée
-                let statName = null;
-                let statValue = null;
-                
-                if (weaponType === 'strength' || weaponType.includes('martialité') || weaponType.includes('force')) {
-                    statName = 'martialite';
-                    statValue = this.actor.system.martialite?.value;
-                } else if (weaponType === 'agility' || weaponType.includes('agilité') || weaponType.includes('agility')) {
-                    statName = 'agilite';
-                    statValue = this.actor.system.agilite?.value;
-                } else if (weaponType === 'acuite' || weaponType.includes('acuité') || weaponType.includes('acuite')) {
-                    statName = 'acuite';
-                    statValue = this.actor.system.acuite?.value;
-                }
-                
-                if (statName && statValue) {
-                    // Récupérer les informations de l'arme
-                    const isPrimary = $slot.hasClass('primary-weapon');
-                    const weaponKey = isPrimary ? 'primary' : 'secondary';
-                    const weapon = this.actor.system.weapons?.[weaponKey];
-                    
-                    if (weapon) {
-                        // Calculer le bonus total pour cette caractéristique
-                        let totalBonus = 0;
-                        
-                        // Bonus de trait
-                        if (this.actor.system.traitBonuses && this.actor.system.traitBonuses[statName]) {
-                            totalBonus += this.actor.system.traitBonuses[statName];
-                        }
-                        
-                        // Malus d'agilité dû à l'armure (seulement pour l'agilité)
-                        if (statName === 'agilite') {
-                            totalBonus += this._getAgilityPenalty();
-                        }
-                        
-                        // Bonus de l'arme
-                        const weaponBonus = parseInt(weapon.bonus) || 0;
-                        
-                        // Récupérer les dés de qualité
-                        const weaponQualityDice = this._getWeaponQualityDice(weapon.rank);
-                        const qualityRange = this._calculateDiceRange(weaponQualityDice);
-                        
-                        // Calculer les ranges de base pour la caractéristique
-                        const rangeMap = {
-                            "2d4": { min: 2, max: 8 },
-                            "3d4": { min: 3, max: 12 },
-                            "4d4": { min: 4, max: 16 },
-                            "5d4": { min: 5, max: 20 },
-                            "6d4": { min: 6, max: 24 },
-                            "7d4": { min: 7, max: 28 }
-                        };
-                        
-                        const unsafeRangeMap = {
-                            "2d4": { min: 1, max: 12 },
-                            "3d4": { min: 1, max: 16 },
-                            "4d4": { min: 1, max: 20 },
-                            "5d4": { min: 1, max: 24 },
-                            "6d4": { min: 1, max: 28 },
-                            "7d4": { min: 1, max: 32 }
-                        };
-                        
-                        const safeRangeData = rangeMap[statValue];
-                        const unsafeRangeData = unsafeRangeMap[statValue];
-                        
-                        if (safeRangeData && unsafeRangeData) {
-                            // Calculer les ranges finaux avec tous les bonus
-                            const safeMin = Math.max(1, safeRangeData.min + totalBonus + qualityRange.min + weaponBonus);
-                            const safeMax = Math.max(1, safeRangeData.max + totalBonus + qualityRange.max + weaponBonus);
-                            const unsafeMin = Math.max(1, unsafeRangeData.min + totalBonus + qualityRange.min + weaponBonus);
-                            const unsafeMax = Math.max(1, unsafeRangeData.max + totalBonus + qualityRange.max + weaponBonus);
-                            
-                            // Mettre à jour l'affichage des ranges
-                            const safeRange = $slot.find('.weapon-safe-range .range-value');
-                            const unsafeRange = $slot.find('.weapon-unsafe-range .range-value');
-                            const bonusDisplay = $slot.find('.weapon-bonus-display');
-                            
-                            if (safeRange.length > 0) {
-                                safeRange.text(`${safeMin}-${safeMax}`);
-                            }
-                            
-                            if (unsafeRange.length > 0) {
-                                unsafeRange.text(`${unsafeMin}-${unsafeMax}`);
-                            }
-                            
-                            // Afficher le bonus total de la caractéristique
-                            if (bonusDisplay.length > 0) {
-                                if (totalBonus > 0) {
-                                    bonusDisplay.html(`+${totalBonus}`);
-                                } else if (totalBonus < 0) {
-                                    bonusDisplay.html(`${totalBonus}`);
-                                } else {
-                                    bonusDisplay.html('+0');
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    /**
-     * Calcule le bonus des boucliers d'armes
-     * @returns {number} - Bonus total des boucliers
-     * @private
-     */
-    _getShieldBonus() {
-        let shieldBonus = 0;
-        
-        // Vérifier la main principale
-        if (this.actor.system.weapons?.primary?.type === 'shield') {
-            shieldBonus += parseInt(this.actor.system.weapons.primary.bonus) || 0;
-        }
-        
-        // Vérifier la main secondaire
-        if (this.actor.system.weapons?.secondary?.type === 'shield') {
-            shieldBonus += parseInt(this.actor.system.weapons.secondary.bonus) || 0;
-        }
-        
-        return shieldBonus;
     }
 
     /**
@@ -1193,28 +974,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
      * @private
      */
     _recalculateTraitBonuses() {
-        // S'assurer que les bonus des traits sont à jour
-        if (!this.actor.system.traitBonuses) {
-            this._applyTraitBonuses();
-        }
-        
-        // Vérifier que les bonus sont cohérents avec les traits actuels
-        const currentTraits = this.actor.system.traits || {};
-        // Compter seulement les traits valides (pas null)
-        const validTraits = Object.values(currentTraits).filter(trait => trait && trait !== null);
-        const currentBonusCount = validTraits.length;
-        
-        console.log('Recalcul des bonus - Traits actuels:', currentTraits);
-        console.log('Traits valides:', validTraits);
-        console.log('Nombre de traits valides:', currentBonusCount);
-        console.log('Dernier compte:', this._lastTraitCount);
-        
-        // Si le nombre de traits valides a changé, recalculer
-        if (this._lastTraitCount !== currentBonusCount) {
-            console.log('Nombre de traits valides changé, recalcul des bonus...');
-            this._applyTraitBonuses();
-            this._lastTraitCount = currentBonusCount;
-        }
+        this._applyTraitBonuses();
     }
 
     /**
@@ -1224,21 +984,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
      * @private
      */
     _calculateTraitBonus(statName) {
-        const traits = this.actor.system.traits || {};
-        let totalBonus = 0;
-        
-        for (const traitId in traits) {
-            const trait = traits[traitId];
-            // Ignorer les traits null ou undefined
-            if (!trait || trait === null) {
-                continue;
-            }
-            if (trait.bonusTarget === statName) {
-                totalBonus += trait.bonusValue || 0;
-            }
-        }
-        
-        return totalBonus;
+        return bonusTraits(this.actor, statName);
     }
 
     /**
@@ -1246,62 +992,9 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
      * @private
      */
     _applyTraitBonuses() {
-        const traits = this.actor.system.traits || {};
-        console.log('Traits disponibles:', traits);
-        console.log('Structure de system:', this.actor.system);
-        
-        // Calculer les bonus pour chaque caractéristique
-        const bonuses = {
-            martialite: this._calculateTraitBonus('martialite'),
-            pimpance: this._calculateTraitBonus('pimpance'),
-            acuite: this._calculateTraitBonus('acuite'),
-            arcane: this._calculateTraitBonus('arcane'),
-            agilite: this._calculateTraitBonus('agilite'),
-            armor: this._calculateTraitBonus('armor'),
-            constitution: this._calculateTraitBonus('constitution')
-        };
-        
-        // Calculer les bonus de protection (Esquive, Blocage, Parade)
-        let totalBonusEsquive = 0;
-        let totalBonusBlocage = 0;
-        let totalBonusParade = 0;
-        
-        for (const traitId in traits) {
-            const trait = traits[traitId];
-            if (!trait || trait === null) continue;
-            
-            // Si le trait a un bonusTarget qui correspond à une protection
-            if (trait.bonusTarget === 'bonusEsquive') {
-                totalBonusEsquive += trait.bonusValue || 0;
-            } else if (trait.bonusTarget === 'bonusBlocage') {
-                totalBonusBlocage += trait.bonusValue || 0;
-            } else if (trait.bonusTarget === 'bonusParade') {
-                totalBonusParade += trait.bonusValue || 0;
-            }
-        }
-        
-        // Ajouter les bonus de protection au total
-        bonuses.bonusEsquive = totalBonusEsquive;
-        bonuses.bonusBlocage = totalBonusBlocage;
-        bonuses.bonusParade = totalBonusParade;
-        
-        // Stocker les bonus dans l'acteur pour utilisation ultérieure (en mémoire seulement)
-        this.actor.system.traitBonuses = bonuses;
-        
-        console.log('Bonus des traits appliqués:', bonuses);
-        
-        // Si les bonus d'armure ou de constitution ont changé, stocker les anciens bonus pour comparaison
-        const oldArmorBonus = this._lastArmorBonus || 0;
-        const oldConstitutionBonus = this._lastConstitutionBonus || 0;
-        const oldArcaneBonus = this._lastArcaneBonus || 0;
-        
-        // Stocker les nouveaux bonus pour la prochaine comparaison
-        this._lastArmorBonus = bonuses.armor;
-        this._lastConstitutionBonus = bonuses.constitution;
-        this._lastArcaneBonus = bonuses.arcane;
-        
-        // Note: Ne pas appeler _updateShieldsDisplay ou _updateHeartsDisplay ici
-        // Ces méthodes seront appelées séparément quand nécessaire
+        const cibles = ['martialite', 'pimpance', 'acuite', 'arcane', 'agilite', 'armor', 'constitution', 'bonusEsquive', 'bonusBlocage', 'bonusParade'];
+        // En mémoire seulement : jamais enregistré dans l'acteur
+        this.actor.system.traitBonuses = Object.fromEntries(cibles.map(cible => [cible, bonusTraits(this.actor, cible)]));
     }
 
     /**
@@ -1442,30 +1135,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
      */
     _getTotalMana() {
         return getManaMax(this.actor);
-    }
-
-    /**
-     * Applique les bonus des boucliers à l'armure
-     * @private
-     */
-    _applyShieldBonuses() {
-        let totalArmorBonus = 0;
-        
-        // Vérifier la main principale
-        if (this.actor.system.weapons?.primary?.type === 'shield') {
-            const shield = this.actor.system.weapons.primary;
-            const bonus = parseInt(shield.bonus) || 0;
-            totalArmorBonus += bonus;
-        }
-        
-        // Vérifier la main secondaire
-        if (this.actor.system.weapons?.secondary?.type === 'shield') {
-            const shield = this.actor.system.weapons.secondary;
-            const bonus = parseInt(shield.bonus) || 0;
-            totalArmorBonus += bonus;
-        }
-        
-        return { armorBonus: totalArmorBonus };
     }
 
     /**
@@ -1783,8 +1452,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             this._updateHeartsDisplay();
             this._updateManaDisplay();
             
-            // Mettre à jour les ranges d'attaques d'armes
-            this._updateWeaponDiceRanges();
             
             // Recharger la fiche pour afficher les changements
             this.render(true);
@@ -2375,105 +2042,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     /**
-     * Gère les changements de type d'équipement (pour les boucliers)
-     * @param {Event} event - L'événement de changement
-     * @private
-     */
-    async _onWeaponTypeChange(event) {
-        event.preventDefault();
-        const select = event.target;
-        const value = select.value;
-        const field = select.name;
-        
-        console.log(`Type d'équipement changé: ${field} = ${value}`);
-        
-        // Appliquer les bonus des boucliers immédiatement pour l'affichage
-        this._applyShieldBonuses();
-    }
-
-    /**
-     * Gère les changements d'armes et d'armure (sans sauvegarde automatique)
-     * @param {Event} event - L'événement de changement
-     * @private
-     */
-    _onWeaponFieldChange(event) {
-        event.preventDefault();
-        const input = event.target;
-        const field = input.name;
-        const value = input.value;
-        
-        console.log(`Changement d'équipement: ${field} = ${value}`);
-        
-        // Si c'est un changement de type d'armure, mettre à jour l'affichage des boucliers et des valeurs totales
-        if (field === 'system.armor.type') {
-            // Répliquer en mémoire pour un rendu immédiat cohérent
-            if (!this.actor.system.armor) this.actor.system.armor = {};
-            this.actor.system.armor.type = value;
-            
-            // Mettre à jour l'affichage des valeurs totales d'armure
-            this._updateArmorTotalDisplay();
-            
-            // Mettre à jour l'affichage des boucliers
-            this._updateShieldsDisplay();
-            
-            // Mettre à jour le malus d'agilité et son affichage
-            this._updateAgilityDiceRanges(this._getAgilityPenalty());
-        }
-        
-        // Si c'est un changement de type d'arme (pour les boucliers), mettre à jour l'affichage
-        if (field.includes('system.weapons.') && field.endsWith('.type')) {
-            // Mettre à jour l'affichage des valeurs totales d'armure
-            this._updateArmorTotalDisplay();
-            
-            // Mettre à jour l'affichage des boucliers
-            this._updateShieldsDisplay();
-            
-            // Mettre à jour les ranges d'attaques d'armes
-            this._updateWeaponDiceRanges();
-        }
-        
-        // Si c'est un changement de caractéristique, de rang d'arme, ou de bonus d'arme, mettre à jour les ranges
-        if (field.includes('system.weapons.') && (field.includes('.rank') || field.includes('.bonus')) ||
-            field.includes('system.martialite.value') || field.includes('system.agilite.value') || field.includes('system.acuite.value')) {
-            // Mettre à jour les ranges d'attaques d'armes
-            this._updateWeaponDiceRanges();
-        }
-    }
-
-    /**
-     * Gère le basculement entre les modes édition et lecture des armes
-     * @param {Event} event - L'événement de clic
-     * @private
-     */
-    _onToggleWeaponsEditMode(event) {
-        event.preventDefault();
-        // Trouver la section weapons-section qui est dans le même onglet que le bouton
-        const tabContent = event.currentTarget.closest('.tab-content[data-tab="equipment"]');
-        const weaponsSection = tabContent.querySelector('.weapons-section');
-        
-        if (!weaponsSection) {
-            console.error('Section weapons-section non trouvée');
-            return;
-        }
-        
-        const isEditing = weaponsSection.classList.contains('editing');
-        
-        if (isEditing) {
-            // Mode sauvegarde - sauvegarder tous les changements d'armes
-            weaponsSection.classList.remove('editing');
-            weaponsSection.classList.add('read-only');
-            event.currentTarget.querySelector('i').classList.remove('fa-save');
-            event.currentTarget.querySelector('i').classList.add('fa-edit');
-        } else {
-            // Mode édition - initialiser les changements en attente
-            weaponsSection.classList.remove('read-only');
-            weaponsSection.classList.add('editing');
-            event.currentTarget.querySelector('i').classList.remove('fa-edit');
-            event.currentTarget.querySelector('i').classList.add('fa-save');
-        }
-    }
-
-    /**
      * Gère le clic sur les boutons d'onglets (Équipement/Traits)
      * @param {Event} event - L'événement de clic
      * @private
@@ -2511,34 +2079,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             console.error(`Contenu de l'onglet ${tabName} non trouvé`);
         }
         
-        // Afficher/masquer le bouton d'édition selon l'onglet
-        const editButton = this.element.find('#weapons-edit-button');
-        if (tabName === 'equipment') {
-            editButton.show();
-            console.log('Bouton d\'édition affiché');
-        } else {
-            editButton.hide();
-            console.log('Bouton d\'édition masqué');
-        }
-        
         console.log(`Onglet ${tabName} activé avec succès`);
-    }
-
-    /**
-     * Reattache les événements des boucliers après un re-render
-     * @private
-     */
-    _reattachShieldEvents() {
-        const shieldButtons = this.element.find('.armor-container .shield-button');
-        console.log(`Reattachement des événements pour ${shieldButtons.length} boutons de bouclier`);
-        
-        shieldButtons.each((index, button) => {
-            // Supprimer les anciens événements
-            $(button).off('click');
-            
-            // Attacher le nouvel événement
-            $(button).on('click', this._onShieldClick.bind(this));
-        });
     }
 
     /**
@@ -2699,12 +2240,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         }
         
         const field = input.name;
-        
-        // Si c'est un champ d'arme, utiliser le système de sauvegarde différée
-        if (field.includes('system.weapons.')) {
-            console.log(`Changement d'arme en attente pour ${field}: ${input.value}`);
-            return;
-        }
         
         // Pour les autres champs texte, sauvegarder immédiatement
         const updateData = {};
@@ -2972,49 +2507,24 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
     async _onRollWeapon(event) {
         event.preventDefault();
         const button = event.currentTarget;
-        const weaponType = button.dataset.weapon; // "primary" ou "secondary"
         const rollMode = button.dataset.mode; // "safe" ou "unsafe"
         
-        console.log(`Lancement de dés pour arme ${weaponType} en mode ${rollMode}`);
-        
-        // Récupérer les données de l'arme
-        const weapon = this.actor.system.weapons[weaponType];
-        if (!weapon || weapon.type === "shield") {
-            console.warn("Arme invalide ou bouclier détecté");
-            return;
-        }
+        const arme = voidHorizonEquipement.getArme(this.actor, button.closest('[data-objet]').dataset.objet);
+        if (!arme) return ui.notifications.warn("Prends d'abord cette arme en main.");
         
         // Recalculer les bonus des traits avant le jet
         this._recalculateTraitBonuses();
         
         try {
-            // Déterminer la caractéristique basée sur le type d'arme
-            let characteristicDice;
-            let characteristicName;
-            
-            switch (weapon.type) {
-                case "strength":
-                    characteristicDice = this.actor.system.martialite.value;
-                    characteristicName = "Martialité";
-                    break;
-                case "agility":
-                    characteristicDice = this.actor.system.agilite.value;
-                    characteristicName = "Agilité";
-                    break;
-                case "acuite":
-                    characteristicDice = this.actor.system.acuite.value;
-                    characteristicName = "Acuité";
-                    break;
-                default:
-                    console.error("Type d'arme non reconnu:", weapon.type);
-                    return;
-            }
+            const statName = arme.stat;
+            const characteristicName = CARACTERISTIQUES[statName].nom;
+            const characteristicDice = this.actor.system[statName]?.value || "2d4";
             
             // Récupérer les dés de qualité de l'arme
-            const weaponQualityDice = this._getWeaponQualityDice(weapon.rank);
+            const weaponQualityDice = arme.de;
             
             // Récupérer le bonus de l'arme
-            const weaponBonus = parseInt(weapon.bonus) || 0;
+            const weaponBonus = parseInt(arme.bonus) || 0;
             
             // Construire la formule selon le mode et déterminer les dés à utiliser
             let characteristicDiceToRoll;
@@ -3037,7 +2547,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             console.log(`Dés de caractéristique: ${rollMode === "safe" ? characteristicDice : characteristicDiceToRoll} (${rollMode === "unsafe" ? "transformation unsafe" : "dés de base"})`);
             
             // Lancer les dés de caractéristique avec bonus et malus
-            const statName = this._getStatNameForWeaponType(weapon.type);
             const characteristicRollData = await this._rollDice(characteristicDiceToRoll, statName, rollMode === "unsafe");
             
             // Lancer les dés de qualité de l'arme
@@ -3071,13 +2580,13 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
                 flags: voidHorizonDefense.preparerAttaque(totalResult),
                 content: `
                     <div class="chat-message">
-                        <h4>🎯 Attaque d'arme - ${weapon.name || "Arme"}</h4>
+                        <h4>🎯 Attaque d'arme - ${Handlebars.escapeExpression(arme.nom)}</h4>
                         ${criticalMessage}
                         <p><strong>Mode:</strong> ${modeLabel}</p>
                         <p><strong>Caractéristique:</strong> ${characteristicName} (${rollMode === "safe" ? characteristicDice : characteristicDiceToRoll})</p>
                         <p><strong>Résultat caractéristique:</strong> ${characteristicRollData.baseResult} + bonus traits ${characteristicRollData.traitBonus} ${characteristicRollData.agilityPenalty ? `, armure ${signe(characteristicRollData.agilityPenalty)}` : ''} = <strong>${characteristicRollData.finalResult}</strong></p>
                         <p><strong>Qualité:</strong> ${weaponQualityDice} = <strong>${qualityRoll.total}</strong></p>
-                        ${weaponBonus > 0 ? `<p><strong>Bonus d'arme:</strong> +${weaponBonus}</p>` : ''}
+                        ${weaponBonus ? `<p><strong>Bonus d'arme:</strong> ${signe(weaponBonus)}</p>` : ''}
                         <p><strong>Résultat total:</strong> ${characteristicRollData.finalResult} + ${qualityRoll.total} + ${weaponBonus} = <strong>${totalResult}</strong></p>
                     </div>
                 `,
@@ -3087,57 +2596,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         } catch (error) {
             console.error("Erreur lors du jet d'arme:", error);
         }
-    }
-
-    /**
-     * Retourne le nom de la statistique correspondant au type d'arme
-     * @param {string} weaponType - Le type d'arme (strength, agility, acuite)
-     * @returns {string} - Le nom de la statistique
-     * @private
-     */
-    _getStatNameForWeaponType(weaponType) {
-        const statMapping = {
-            "strength": "martialite",
-            "agility": "agilite",
-            "acuite": "acuite"
-        };
-        return statMapping[weaponType] || "martialite";
-    }
-
-    /**
-     * Retourne les dés de qualité d'une arme basé sur son rang
-     * @param {string} rank - Le rang de l'arme
-     * @returns {string} - La formule de dés (ex: "1d6")
-     * @private
-     */
-    _getWeaponQualityDice(rank) {
-        const qualityDiceMap = {
-            "0": "1d4",   // Équipement brisé
-            "1": "1d6",   // Équipement commun
-            "2": "1d8",   // Équipement de qualité
-            "3": "1d10",  // Équipement rare
-            "4": "1d12",  // Équipement épique
-            "5": "1d20"   // Équipement mythique
-        };
-        return qualityDiceMap[rank] || "1d4";
-    }
-
-    /**
-     * Retourne le label descriptif pour la qualité d'une arme
-     * @param {string} rank - Le rang de qualité (0-5)
-     * @returns {string} - Le label descriptif (ex: "Équipement brisé")
-     * @private
-     */
-    _getWeaponQualityLabel(rank) {
-        const qualityLabelMap = {
-            "0": "Équipement brisé",
-            "1": "Équipement commun",
-            "2": "Équipement de qualité",
-            "3": "Équipement rare",
-            "4": "Équipement exceptionnel",
-            "5": "Équipement légendaire"
-        };
-        return qualityLabelMap[rank] || "Équipement brisé";
     }
 
     /**
@@ -3223,13 +2681,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
             if (traitBonusElement.length > 0) {
                 const traitBonus = this.actor.system.traitBonuses?.armor || 0;
                 traitBonusElement.text(traitBonus);
-            }
-            
-            // Mettre à jour le bonus d'équipement
-            const equipmentBonusElement = armorBreakdown.find('.armor-source[data-source="equipment"] .source-value');
-            if (equipmentBonusElement.length > 0) {
-                const equipmentBonus = this._getArmorTypeBonus();
-                equipmentBonusElement.text(equipmentBonus);
             }
             
             console.log(`Affichage armure totale mis à jour: ${totalArmor}`);
@@ -3331,48 +2782,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         else await voidHorizonDefense.defendre(this.actor, action);
     }
 
-    /**
-     * Calcule l'armure totale du personnage
-     * @returns {number} La valeur d'armure totale
-     * @private
-     */
-    _calculateTotalArmor() {
-        // Calculer l'armure totale
-        const baseArmor = parseInt(this.actor.system.resources?.armor?.value) || 0;
-        const traitBonus = parseInt(this.actor.system.traitBonuses?.armor) || 0;
-        const equipmentBonus = this._getArmorTypeBonus();
-        
-        // Calculer le bonus des boucliers d'armes
-        let shieldBonus = 0;
-        if (this.actor.system.weapons?.primary?.type === 'shield') {
-            shieldBonus += parseInt(this.actor.system.weapons.primary.bonus) || 0;
-        }
-        if (this.actor.system.weapons?.secondary?.type === 'shield') {
-            shieldBonus += parseInt(this.actor.system.weapons.secondary.bonus) || 0;
-        }
-        
-        const totalArmor = baseArmor + equipmentBonus + traitBonus + shieldBonus;
-        
-        return totalArmor;
-    }
-
-    /**
-     * Obtient le dé de qualité d'un bouclier basé sur son rang
-     * @param {string} rank - Le rang du bouclier
-     * @returns {string} La formule de dé correspondante
-     * @private
-     */
-    _getShieldQualityDice(rank) {
-        const qualityDiceMap = {
-            "0": "1d4",   // Équipement brisé
-            "1": "1d6",   // Équipement commun
-            "2": "1d8",   // Équipement de qualité
-            "3": "1d10",  // Équipement rare
-            "4": "1d12",  // Équipement épique
-            "5": "1d20"   // Équipement mythique
-        };
-        return qualityDiceMap[rank] || "1d4";
-    }
 }
 
 // Fonction d'enregistrement de la fiche Héros
@@ -3428,60 +2837,14 @@ function registerHeroSheet() {
         return obj && obj[key];
     });
 
-    // Helpers pour la qualité des armes
-    Handlebars.registerHelper('getWeaponQualityLabel', function(rank) {
-        const qualityLabelMap = {
-            "0": "Équipement brisé",
-            "1": "Équipement commun",
-            "2": "Équipement de qualité",
-            "3": "Équipement rare",
-            "4": "Équipement exceptionnel",
-            "5": "Équipement légendaire"
-        };
-        return qualityLabelMap[rank] || "Équipement brisé";
-    });
-
-    Handlebars.registerHelper('getWeaponQualityDice', function(rank) {
-        const qualityDiceMap = {
-            "0": "1d4",
-            "1": "1d6",
-            "2": "1d8",
-            "3": "1d10",
-            "4": "1d12",
-            "5": "1d20"
-        };
-        return qualityDiceMap[rank] || "1d4";
-    });
-
             // Nouveaux helpers pour les valeurs totales incluant les bonus des traits
-        Handlebars.registerHelper('getTotalConstitution', function(actor) {
-            const baseConstitution = parseInt(actor.system.constitution?.value) || 0;
-            const traitBonus = parseInt(actor.system.traitBonuses?.constitution) || 0;
-            // Note: Les bonus d'équipement pour la constitution pourront être ajoutés ici plus tard
-            return baseConstitution + traitBonus;
-        });
-
-                 Handlebars.registerHelper('getTotalArmor', function(actor) {
-            const baseArmor = parseInt(actor.system.resources?.armor?.value) || 0;
-            const traitBonus = parseInt(actor.system.traitBonuses?.armor) || 0;
-            const equipmentBonus = getArmure(actor).boucliers;
-            
-            // Calculer le bonus des boucliers d'armes
-            let shieldBonus = 0;
-            if (actor.system.weapons?.primary?.type === 'shield') {
-                shieldBonus += parseInt(actor.system.weapons.primary.bonus) || 0;
-            }
-            if (actor.system.weapons?.secondary?.type === 'shield') {
-                shieldBonus += parseInt(actor.system.weapons.secondary.bonus) || 0;
-            }
-            
-            // Armure totale = base + équipement + traits + boucliers
-            return baseArmor + equipmentBonus + traitBonus + shieldBonus;
-        });
+        Handlebars.registerHelper('getTotalConstitution', getConstitution);
+        Handlebars.registerHelper('getTotalArmor', getBoucliersMax);
+        Handlebars.registerHelper('getDetailBoucliers', actor => `Fiche : ${parseInt(actor.system.resources?.armor?.value) || 0} / Équipement : ${signe(voidHorizonEquipement.getBoucliersEquipement(actor))} / Traits et objets : ${signe(bonusTraits(actor, "armor"))} / Total : ${getBoucliersMax(actor)}`);
 
         // Mana maximum (Arcane + traits + compétences)
         Handlebars.registerHelper('getCaracteristiques', actor => Object.keys(CARACTERISTIQUES).map(cle => getCaracteristique(actor, cle)));
-        Handlebars.registerHelper('getNomBonus', cible => NOMS_BONUS[cible] ?? cible);
+        Handlebars.registerHelper('getNomBonus', getNomBonus);
         Handlebars.registerHelper('getTotalMana', actor => getManaMax(actor));
 
         // Helper pour calculer la résistance du personnage
@@ -3500,11 +2863,6 @@ function registerHeroSheet() {
         // Mouvement (voir getMouvement) et armures, pour la fiche
         Handlebars.registerHelper('getMovementAvailable', (agilite, actor) => getMouvement(actor, agilite).toFixed(1));
         Handlebars.registerHelper('getMovementSquares', (agilite, actor) => Math.round(getMouvement(actor, agilite) / METRES_PAR_CASE));
-        Handlebars.registerHelper('getBoucliersArmure', actor => signe(getArmure(actor).boucliers));
-        Handlebars.registerHelper('getArmures', actor => Object.entries(ARMURES).map(([cle, a]) => ({
-            cle, choisi: a === getArmure(actor),
-            texte: `${a.nom} (${a.boucliers} bouclier${a.boucliers > 1 ? "s" : ""}, ${signe(a.agilite)} Agilité, ${signe(a.mouvement)}m)`
-        })));
 
     // Enregistrer la feuille d'acteur
     foundry.documents.collections.Actors.unregisterSheet("core", foundry.appv1.sheets.ActorSheet);
