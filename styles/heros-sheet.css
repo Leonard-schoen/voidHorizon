@@ -2584,17 +2584,38 @@ textarea:focus {
 .vh-resultat.touche { color: #c0392b; }
 .vh-resultat.rate { color: #2e8b57; }
 .vh-detail { font-size: 0.9em; opacity: 0.8; margin: 2px 0; }
-/* Case Défense de la fiche : verte si une défense est active, grise sinon */
-.resistance-value.vh-garde-fiche { background: linear-gradient(135deg, #4caf50, #2e8b57); }
-.resistance-value.vh-vide { background: #9a9a9a; }
+/* Encadré Défense de la fiche */
+.vh-encadre { border: 1px solid #800000; border-radius: 6px; padding: 8px; }
+.vh-encadre .vh-titre { margin: 0 0 8px; padding-bottom: 4px; border: none; border-bottom: 1px solid #800000; color: #800000; font-size: 1.1em; font-weight: bold; text-align: center; }
+.vh-encadre .protection-bonuses { margin: 8px 0 0; padding: 0; border: none; background: none; }
+.vh-encadre .protection-bonus-row { gap: 4px; }
+.vh-encadre .protection-bonus { flex: 1 1 0; min-width: 0; }
+.vh-encadre .resistance-roll-buttons { margin-top: 8px; }
+/* Résultat du tour : pleine largeur, sans fond, juste un trait en bas */
+.vh-defense-tour .resistance-value { align-self: stretch; background: none; border: 0 solid; border-bottom-width: 5px; border-radius: 0; box-shadow: none; }
+.vh-defense-tour .vh-dodge { color: #2e7d32; border-color: #4caf50; }
+.vh-defense-tour .vh-block { color: #1565c0; border-color: #2196f3; }
+.vh-defense-tour .vh-parade { color: #8b4513; border-color: #ffd700; }
+.vh-defense-tour .vh-vide { border-color: #9a9a9a; }
+/* Espace invisible : garde la hauteur d'une ligne de texte quand il n'y a pas de défense */
+.vh-defense-tour .vh-vide::before { content: "\00a0"; }
+/* Code couleur des défenses : boutons du chat */
+.vh-boutons .vh-bouton.vh-dodge { background: linear-gradient(135deg, #4caf50, #45a049); color: white; }
+.vh-boutons .vh-bouton.vh-block { background: linear-gradient(135deg, #2196f3, #1976d2); color: white; }
+.vh-boutons .vh-bouton.vh-parade { background: linear-gradient(135deg, #ffd700, #ffed4e); color: #8b4513; }
+.vh-boutons .vh-bouton.vh-encaisser, .resistance-roll-btn.encaisser { background: linear-gradient(135deg, #8a8a8a, #6f6f6f); color: white; }
+.resistance-roll-btn.encaisser { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); }
+.resistance-roll-btn.encaisser:hover { background: linear-gradient(135deg, #6f6f6f, #5a5a5a); transform: translateY(-1px); }
+.vh-boutons .vh-bouton:hover { filter: brightness(0.9); }
 .resistance-display { gap: 2px; }
 .vh-sous-titre { font-size: 0.8em; color: #800000; text-align: center; }
 /* Armure, Constitution et Résistance sur une même ligne */
 .health-column .vh-trois .stat, .health-column .vh-trois .resource { flex: 1 1 0; min-width: 0; }
-.health-column .vh-trois label { font-size: 0.85em; }
+/* Titres des deux lignes : même style */
+.health-column .vh-trois label, .vh-encadre .bonus-label { margin-bottom: 5px; color: #800000; font-size: 0.85em; font-weight: bold; text-transform: none; letter-spacing: normal; }
 .health-column .vh-trois .stat-value { display: flex; justify-content: center; }
 .vh-defense-tour { margin-top: 10px; }
-/* Les trois boutons tiennent dans la colonne, même avec un bouclier */
-.health-column .resistance-roll-buttons { gap: 4px; }
-.health-column .resistance-roll-btn { flex: 1 1 0; min-width: 0; padding: 8px 4px; gap: 4px; font-size: 0.85em; white-space: nowrap; }
+/* Deux boutons par ligne */
+.health-column .resistance-roll-buttons { gap: 6px; flex-wrap: wrap; }
+.health-column .resistance-roll-btn { flex: 1 1 45%; min-width: 0; padding: 8px 4px; gap: 4px; font-size: 0.85em; white-space: nowrap; }
 .health-column .stats-row .health-status { margin-top: 12px; }

@@ -91,7 +91,7 @@ function formuleDefense(actor, type) {
     const valeur = actor.system[def.stat]?.value || "2d4";
     const morceaux = [DES_UNSAFE[valeur] ?? valeur];
     const bonus = bonusTraits(actor, def.bonus);
-    if (bonus > 0) morceaux.push(bonus);
+    if (bonus) morceaux.push(bonus);
     if (type === "block") {
         const boucliers = getBoucliers(actor);
         if (boucliers.length) morceaux.push(DES_QUALITE[boucliers[0].rank] ?? "1d4");
@@ -133,10 +133,9 @@ function trouverResultat(message, cible) {
     return null;
 }
 
-/** Attaques de ce round qui attendent encore une réponse de cet acteur. */
+/** Attaques de ce round (ou hors combat si tour est null) qui attendent une réponse de cet acteur, dans l'ordre. */
 function attaquesEnAttente(actor, tour) {
     const liste = [];
-    if (!tour) return liste;
     for (const message of game.messages) {
         const attaque = message.flags?.[ID]?.attaque;
         for (const cible of attaque?.cibles ?? []) {
@@ -228,6 +227,19 @@ async function encaisser(actor, origine) {
     }
 }
 
+/** Bouton « Encaisser » de la fiche : un clic répond à une seule attaque. */
+export async function encaisserDepuisFiche(actor) {
+    const tour = getTour(actor);
+    const attaques = attaquesEnAttente(actor, tour);
+    // En combat, la plus ancienne d'abord. Hors combat, la dernière : les autres peuvent dater.
+    const origine = tour ? attaques[0] : attaques.at(-1);
+    if (!origine) {
+        ui.notifications.info(`Aucune attaque en attente contre ${actor.name}.`);
+        return;
+    }
+    await encaisser(actor, origine);
+}
+
 /* ------------------------ Affichage dans le chat ------------------------ */
 
 function creer(tag, classe, texte) {
@@ -237,8 +249,9 @@ function creer(tag, classe, texte) {
     return el;
 }
 
-function creerBouton(icone, texte, action) {
-    const bouton = creer("button", "vh-bouton");
+// type donne la couleur : dodge, parade, block ou encaisser (voir heros-sheet.css)
+function creerBouton(type, icone, texte, action) {
+    const bouton = creer("button", `vh-bouton vh-${type}`);
     bouton.type = "button";
     bouton.append(creer("i", `fas ${icone}`), ` ${texte}`);
     bouton.addEventListener("click", async event => {
@@ -277,10 +290,10 @@ function creerBloc(message) {
             // Plus de jet si le round est passé ou si la défense du round est déjà faite
             if (memeTour(cible.tour, getTour(actor)) && !getGarde(actor)) {
                 for (const type of defensesPossibles(actor)) {
-                    boutons.append(creerBouton(DEFENSES[type].icone, DEFENSES[type].nom, () => defendre(actor, type, origine)));
+                    boutons.append(creerBouton(type, DEFENSES[type].icone, DEFENSES[type].nom, () => defendre(actor, type, origine)));
                 }
             }
-            boutons.append(creerBouton("fa-user", getGarde(actor) ? `Garder ma C.A. (${getCA(actor)})` : "Encaisser", () => encaisser(actor, origine)));
+            boutons.append(creerBouton("encaisser", "fa-user", getGarde(actor) ? `Garder ma C.A. (${getCA(actor)})` : "Encaisser", () => encaisser(actor, origine)));
             ligne.append(boutons);
         }
         bloc.append(ligne);
@@ -330,9 +343,8 @@ function majFiches() {
     document.querySelectorAll(".vh-garde-fiche").forEach(el => {
         const combat = game.combats.get(el.dataset.combat);
         if (combat?.round === Number(el.dataset.round)) return;
-        el.classList.replace("vh-garde-fiche", "vh-vide");
-        el.textContent = "—";
-        if (el.nextElementSibling) el.nextElementSibling.textContent = "ce tour";
+        el.className = "resistance-value vh-vide";
+        el.textContent = "";
     });
 }
 
@@ -346,6 +358,11 @@ function toutRafraichir() {
 
 Hooks.once("init", () => {
     Handlebars.registerHelper("getResistanceTraits", actor => bonusTraits(actor, "resistance"));
+    // Calculé directement depuis les traits, et toujours affiché avec son signe : +0, +2, -1
+    Handlebars.registerHelper("getBonusDefense", (actor, cible) => {
+        const bonus = bonusTraits(actor, cible);
+        return bonus < 0 ? `${bonus}` : `+${bonus}`;
+    });
     Handlebars.registerHelper("getGarde", actor => {
         const garde = getGarde(actor);
         return garde ? { ...garde, nom: DEFENSES[garde.type]?.nom } : null;
@@ -369,4 +386,4 @@ for (const hook of ["updateActor", "updateActorDelta", "updateCombat", "deleteCo
 }
 
 // Les fiches sont aussi chargées en scripts classiques : elles passent par cette variable globale
-globalThis.voidHorizonDefense = { getResistance, getCA, getGarde, getTour, preparerAttaque, defendre };
+globalThis.voidHorizonDefense = { getResistance, getCA, getGarde, getTour, preparerAttaque, defendre, encaisserDepuisFiche };

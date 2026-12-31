@@ -933,6 +933,9 @@
                         </div>
                         <div class="health-column">
                             <div class="stats-row">
+                                <!-- Encadré Défense : caractéristiques, bonus, résultat du tour et boutons -->
+                                <div class="vh-encadre">
+                                <h4 class="vh-titre">Défense</h4>
                                 <div class="stats-column vh-trois">
                                 <div class="resource">
                                     <label>Armure</label>
@@ -1028,37 +1031,30 @@ Total: {{getTotalResistance actor}}">
                                 <div class="stat">
                                     <!-- Affichage des bonus de protection -->
                                     <div class="protection-bonuses">
-                                        <h4>Bonus de Protection</h4>
                                         <div class="protection-bonus-row">
                                             <div class="protection-bonus">
-                                                <span class="bonus-label">Esquive:</span>
-                                                <span class="bonus-value">{{#if (gt actor.system.traitBonuses.bonusEsquive
-                                                    0)}}+{{/if}}{{actor.system.traitBonuses.bonusEsquive}}</span>
+                                                <span class="bonus-label">Esquive</span>
+                                                <span class="bonus-value">{{getBonusDefense actor "bonusEsquive"}}</span>
                                             </div>
                                             <div class="protection-bonus">
-                                                <span class="bonus-label">Blocage:</span>
-                                                <span class="bonus-value">{{#if (gt actor.system.traitBonuses.bonusBlocage
-                                                    0)}}+{{/if}}{{actor.system.traitBonuses.bonusBlocage}}</span>
+                                                <span class="bonus-label">Blocage</span>
+                                                <span class="bonus-value">{{getBonusDefense actor "bonusBlocage"}}</span>
                                             </div>
                                             <div class="protection-bonus">
-                                                <span class="bonus-label">Parade:</span>
-                                                <span class="bonus-value">{{#if (gt actor.system.traitBonuses.bonusParade
-                                                    0)}}+{{/if}}{{actor.system.traitBonuses.bonusParade}}</span>
+                                                <span class="bonus-label">Parade</span>
+                                                <span class="bonus-value">{{getBonusDefense actor "bonusParade"}}</span>
                                             </div>
                                         </div>
                                     </div>
 
                                     <!-- Défense du tour -->
                                     <div class="vh-defense-tour">
-                                        <label>Défense</label>
                                         <div class="stat-value resistance-display"
                                              data-tooltip="Résultat du jet de défense, Résistance comprise. Valable jusqu'à la fin du tour">
                                             {{#with (getGarde actor)}}
-                                            <span class="resistance-value vh-garde-fiche" data-combat="{{combat}}" data-round="{{round}}">{{valeur}}</span>
-                                            <span class="vh-sous-titre">{{nom}}</span>
+                                            <span class="resistance-value vh-garde-fiche vh-{{type}}" data-combat="{{combat}}" data-round="{{round}}">{{nom}} : {{valeur}}</span>
                                             {{else}}
-                                            <span class="resistance-value vh-vide">—</span>
-                                            <span class="vh-sous-titre">ce tour</span>
+                                            <span class="resistance-value vh-vide"></span>
                                             {{/with}}
                                         </div>
                                     </div>
@@ -1079,24 +1075,29 @@ Total: {{getTotalResistance actor}}">
                                             title="Lancer un dé de parade (jet de martialité unsafe + bonus de parade + Résistance)">
                                             <i class="fas fa-hand-paper"></i> Parade
                                         </button>
-                                    </div>
-
-                                    <div class="health-status">
-                                        <span class="status-label">État :</span>
-                                        <span class="status-value" data-health-status>
-                                            {{#if (gte (sub system.constitution.value system.resources.blessure.value) 3)}}
-                                            Bonne santé
-                                            {{else if (eq (sub system.constitution.value system.resources.blessure.value) 2)}}
-                                            Légèrement blessé
-                                            {{else if (eq (sub system.constitution.value system.resources.blessure.value) 1)}}
-                                            Grièvement blessé
-                                            {{else}}
-                                            Incapacité
-                                            {{/if}}
-                                        </span>
+                                        <button type="button" class="resistance-roll-btn encaisser" data-action="encaisser"
+                                            title="Ne pas se défendre : seule la Résistance compte, la défense reste disponible">
+                                            <i class="fas fa-user"></i> Encaisser
+                                        </button>
                                     </div>
                                 </div>
                             </div>
+                                </div>
+
+                                <div class="health-status">
+                                    <span class="status-label">État :</span>
+                                    <span class="status-value" data-health-status>
+                                        {{#if (gte (sub system.constitution.value system.resources.blessure.value) 3)}}
+                                        Bonne santé
+                                        {{else if (eq (sub system.constitution.value system.resources.blessure.value) 2)}}
+                                        Légèrement blessé
+                                        {{else if (eq (sub system.constitution.value system.resources.blessure.value) 1)}}
+                                        Grièvement blessé
+                                        {{else}}
+                                        Incapacité
+                                        {{/if}}
+                                    </span>
+                                </div>
                             </div>
                 
                             <div class="armor-section">

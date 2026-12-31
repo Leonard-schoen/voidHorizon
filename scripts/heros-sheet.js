@@ -3928,8 +3928,10 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
      */
     async _onResistanceRollClick(event) {
         event.preventDefault();
-        // "dodge", "parade" ou "block" : toute la logique est dans module/defense.js
-        await voidHorizonDefense.defendre(this.actor, event.currentTarget.dataset.action);
+        // "dodge", "parade", "block" ou "encaisser" : toute la logique est dans module/defense.js
+        const action = event.currentTarget.dataset.action;
+        if (action === "encaisser") await voidHorizonDefense.encaisserDepuisFiche(this.actor);
+        else await voidHorizonDefense.defendre(this.actor, action);
     }
 
     /**
