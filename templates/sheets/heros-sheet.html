@@ -1,5 +1,5 @@
 <form class="{{#if isReadOnly}}read-only{{/if}} voidHorizon-sheet heros-sheet" autocomplete="off"
-    {{#with (getFaction actor)}}data-faction="{{cle}}" style="--vh-principale: {{principale}}; --vh-secondaire: {{secondaire}}"{{/with}}>
+    {{#with (getFaction actor)}}data-faction="{{cle}}" style="--vh-principale: {{principale}}; --vh-secondaire: {{secondaire}}; --vh-secondaire-texte: {{secondaireTexte}}; --vh-sur-secondaire: {{surSecondaire}}"{{/with}}>
     <header class="sheet-header">
         <div class="header-main">
             <img class="profile-img" src="{{actor.img}}" data-edit="img" title="{{actor.name}}" />
