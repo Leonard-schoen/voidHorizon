@@ -12,10 +12,12 @@
  * Elle compte pour toutes les défenses. L'armure n'y ajoute rien : elle donne des boucliers.
  * Il n'y a pas de C.A. de base : sans défense, seule la Résistance compte.
  *
- * On peut se défendre à tout moment, même sans être attaqué :
- *  - en combat : un seul jet par round, appliqué à toutes les attaques du round ;
- *  - hors combat : autant de jets qu'on veut, le dernier reste affiché jusqu'au
- *    suivant, au début d'un combat, ou à un clic dessus sur la fiche.
+ * On peut se défendre à tout moment, même sans être attaqué, et relancer autant
+ * qu'on veut (erreur, raison narrative) : le dernier jet remplace le précédent.
+ *  - en combat : la défense s'applique d'office aux attaques du round. Une relance
+ *    recalcule aussi la dernière attaque du round, pas les précédentes ;
+ *  - hors combat : elle reste jusqu'au jet suivant ou au début d'un combat.
+ * Un clic sur le résultat, dans la fiche, efface la défense.
  *
  * Où sont les données :
  *  - actor.flags.voidHorizon.garde      la défense en cours { valeur, type, combat, round }
@@ -77,9 +79,9 @@ export function getGarde(actor) {
     return garde && memeTour(garde, getTour(actor)) ? garde : null;
 }
 
-/** Efface une défense lancée hors combat. En combat, elle tient jusqu'à la fin du round. */
+/** Efface la défense active : le héros est de nouveau sans défense. */
 export async function effacerGarde(actor) {
-    if (!getTour(actor) && getGarde(actor)) await actor.unsetFlag(ID, "garde");
+    if (getGarde(actor)) await actor.unsetFlag(ID, "garde");
 }
 
 /** C.A. à appliquer maintenant : fixe pour un PNJ, sinon la défense du round, sinon la Résistance seule. */
@@ -133,14 +135,26 @@ export function preparerAttaque(total) {
     return { [ID]: { attaque: { total, cibles } } };
 }
 
-/** Résultat d'une attaque sur une cible, ou null si la cible n'a pas encore répondu. */
+/** Résultat d'une attaque sur une cible, ou null si la cible n'a pas encore répondu. La dernière réponse l'emporte. */
 function trouverResultat(message, cible) {
-    if (cible.touche !== undefined) return cible;
+    let resultat = cible.touche !== undefined ? { ...cible, garde: true } : null;
     for (const m of game.messages) {
         const r = m.flags?.[ID]?.reponse?.resolutions?.find(r => r.attaque === message.id && r.token === cible.token);
-        if (r) return r;
+        if (r) resultat = r;
     }
-    return null;
+    return resultat;
+}
+
+/** Dernière attaque du round contre cet acteur, si c'est une défense (et non « Encaisser ») qui y a répondu. */
+function derniereAttaqueDefendue(actor, tour) {
+    let derniere = null;
+    for (const message of game.messages) {
+        const attaque = message.flags?.[ID]?.attaque;
+        for (const cible of attaque?.cibles ?? []) {
+            if (cible.acteur === actor.uuid && memeTour(cible.tour, tour)) derniere = { message, cible, total: attaque.total };
+        }
+    }
+    return derniere && trouverResultat(derniere.message, derniere.cible)?.garde ? derniere : null;
 }
 
 /** Attaques de ce round (ou hors combat si tour est null) qui attendent une réponse de cet acteur, dans l'ordre. */
@@ -160,15 +174,16 @@ function attaquesEnAttente(actor, tour) {
 
 const enCours = new Set(); // évite les doubles clics
 
-const resoudre = ({ message, cible, total }, ca) =>
-    ({ attaque: message.id, token: cible.token, nom: cible.nom, total, ca, touche: estTouche(total, ca) });
+// garde : vrai si c'est une défense qui a répondu, faux si la cible a encaissé
+const resoudre = ({ message, cible, total }, ca, garde) =>
+    ({ attaque: message.id, token: cible.token, nom: cible.nom, total, ca, touche: estTouche(total, ca), garde });
 
 const htmlResultats = resolutions => resolutions.map(r =>
     `<p class="vh-resultat ${r.touche ? "touche" : "rate"}">Attaque à ${r.total} : <strong>${r.touche ? "Touché" : "Raté"}</strong></p>`
 ).join("");
 
 /**
- * Lance une défense. En combat, le résultat devient la C.A. jusqu'à la fin du round.
+ * Lance (ou relance) une défense. En combat, le résultat devient la C.A. jusqu'à la fin du round.
  * @param {Actor} actor
  * @param {string} type      "dodge", "parade" ou "block"
  * @param {object} [origine] L'attaque à laquelle on répond, si on vient du chat
@@ -176,13 +191,10 @@ const htmlResultats = resolutions => resolutions.map(r =>
 export async function defendre(actor, type, origine = null) {
     const def = DEFENSES[type];
     if (!def || enCours.has(actor.uuid)) return;
-    if (getTour(actor) && getGarde(actor)) {
-        ui.notifications.warn(`${actor.name} s'est déjà défendu ce tour-ci (C.A. ${getGarde(actor).valeur}).`);
-        return;
-    }
     enCours.add(actor.uuid);
     try {
         const tour = getTour(actor);
+        const relance = Boolean(tour && getGarde(actor));
         const formule = formuleDefense(actor, type);
         const roll = new Roll(formule);
         await roll.evaluate();
@@ -193,7 +205,11 @@ export async function defendre(actor, type, origine = null) {
 
         // Un seul jet répond à toutes les attaques en attente de ce round
         const attaques = tour ? attaquesEnAttente(actor, tour) : (origine ? [origine] : []);
-        const resolutions = attaques.map(a => resoudre(a, roll.total));
+        if (relance) {
+            const derniere = derniereAttaqueDefendue(actor, tour);
+            if (derniere) attaques.push(derniere);
+        }
+        const resolutions = attaques.map(a => resoudre(a, roll.total, true));
 
         const de = roll.dice[0];
         const resultat = de?.results[0]?.result;
@@ -206,7 +222,7 @@ export async function defendre(actor, type, origine = null) {
             sound: CONFIG.sounds.dice,
             content: `
                 <div class="resistance-roll-result vh-defense">
-                    <h3><i class="fas ${def.icone}"></i> ${def.nom} : ${roll.total}</h3>
+                    <h3><i class="fas ${def.icone}"></i> ${def.nom} : ${roll.total}${relance ? " (relance)" : ""}</h3>
                     ${critique}
                     ${htmlResultats(resolutions)}
                     <p class="vh-detail">${def.label} : ${formule}${getResistance(actor) ? " (Résistance comprise)" : ""}</p>
@@ -233,7 +249,7 @@ async function encaisser(actor, origine, garde = null) {
     try {
         const ca = garde?.valeur ?? getResistance(actor);
         const titre = garde ? `Garde ${DEFENSES[garde.type].nom} : ${ca}` : "Encaisse";
-        const resolutions = [resoudre(origine, ca)];
+        const resolutions = [resoudre(origine, ca, Boolean(garde))];
         await ChatMessage.create({
             speaker: ChatMessage.getSpeaker({ actor }),
             content: `<div class="resistance-roll-result vh-defense"><h3>${titre}</h3>${htmlResultats(resolutions)}</div>`,
@@ -308,8 +324,7 @@ function creerBloc(message) {
             const tour = getTour(actor);
             const actuelle = memeTour(cible.tour, tour); // faux si le round est passé
             const garde = actuelle ? getGarde(actor) : null;
-            const defenseFaite = tour && garde;          // un seul jet par round en combat
-            if (actuelle && !defenseFaite) {
+            if (actuelle) {
                 for (const type of defensesPossibles(actor)) {
                     boutons.append(creerBouton(type, DEFENSES[type].icone, DEFENSES[type].nom, () => defendre(actor, type, origine)));
                 }
@@ -318,7 +333,8 @@ function creerBloc(message) {
                 const { nom, icone } = DEFENSES[garde.type];
                 boutons.append(creerBouton(garde.type, icone, `Garder ${nom} : ${garde.valeur}`, () => encaisser(actor, origine, garde)));
             }
-            if (!defenseFaite) boutons.append(creerBouton("encaisser", "fa-user", "Encaisser", () => encaisser(actor, origine)));
+            // En combat, une défense déjà lancée s'applique d'office : on ne peut plus encaisser
+            if (!(tour && garde)) boutons.append(creerBouton("encaisser", "fa-user", "Encaisser", () => encaisser(actor, origine)));
             ligne.append(boutons);
         }
         bloc.append(ligne);
