@@ -2644,3 +2644,47 @@ textarea:focus {
 .heros-sheet .vh-ligne .shield-button.active { color: #2f5fc4; }
 .heros-sheet .vh-ligne .mana-button.active { color: #7b3fb5; }
 .heros-sheet .vh-ligne .heart-button.dead, .heros-sheet .vh-ligne .shield-button.broken, .heros-sheet .vh-ligne .mana-button.depleted { color: #a39f94; opacity: 1; }
+
+/* ---------- Cartes des caractéristiques ---------- */
+.heros-sheet .main, .heros-sheet .main-fiche { min-width: 0; }
+.heros-sheet .main-fiche > div:first-child { flex: 1 1 0; min-width: 0; } /* colonne de gauche */
+/* Conteneur mesuré par les @container plus bas : c'est la place réelle dans la fiche, pas la fenêtre du navigateur */
+.vh-caracs { container: caracs / inline-size; }
+.vh-caracs .stats-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0; }
+.vh-carac { display: grid; grid-template-areas: "tete" "rang" "boutons"; align-content: start; gap: 8px; padding: 8px; border: 1px solid #800000; border-radius: 6px; text-align: left; }
+.vh-carac-tete { grid-area: tete; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vh-carac .stat-icon { flex: 0 0 34px; width: 34px; height: 34px; margin: 0; border: none; object-fit: contain; }
+.vh-carac-noms { flex: 1; min-width: 0; }
+.vh-carac label.rollable { display: block; margin: 0; padding: 0; color: #800000; font-size: 15px; font-weight: bold; line-height: 1.2; }
+.heros-sheet .vh-carac .read-mode { min-width: 0; margin: 0; padding: 0; background: none; border: none; color: #333; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: left; }
+.heros-sheet .vh-carac select { width: 100%; height: 24px; padding: 0 4px; background: white; border: 1px solid #800000; border-radius: 4px; color: #333; font-size: 12px; }
+.vh-carac-rang { grid-area: rang; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.vh-rang-num { color: #4a4740; font-size: 12px; white-space: nowrap; }
+.vh-points { display: flex; gap: 2px; }
+.vh-points b { width: 8px; height: 8px; border: 1.5px solid #800000; border-radius: 50%; box-sizing: border-box; }
+.vh-points b.plein { background: #800000; }
+.vh-bonus { min-width: 28px; font-size: 15px; font-weight: bold; text-align: right; }
+.vh-bonus.plus { color: #1f6b2a; }
+.vh-bonus.moins { color: #b3261e; }
+.vh-bonus.nul { color: #6b675e; }
+.vh-carac .roll-buttons { grid-area: boutons; display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.vh-carac .roll-dice-btn { flex: 1 1 0; display: flex; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; height: 26px; min-height: 26px; margin: 0; padding: 0 8px; border: none; box-shadow: none; font-size: 13px; font-weight: 600; line-height: 26px; white-space: nowrap; }
+.vh-carac .roll-dice-btn i { margin: 0; font-size: 12px; }
+.vh-carac .roll-dice-btn.safe { background: #2f7d36; }
+.vh-carac .roll-dice-btn.unsafe { background: #c0281d; }
+.vh-carac .roll-dice-btn:hover { transform: none; filter: brightness(1.15); }
+.vh-carac .safe-range, .vh-carac .unsafe-range { font-weight: 400; }
+.vh-sous-caracs { display: flex; align-items: center; gap: 16px; margin: 10px 0; }
+.vh-sous-caracs .movement-display { margin: 0; padding: 8px 14px; }
+.vh-sous-caracs .edit-mode-button { width: auto; height: auto; }
+
+/* Fiche resserrée : les cartes passent les unes sous les autres, chacune sur une ligne */
+@container caracs (max-width: 680px) {
+    .vh-caracs .stats-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .vh-carac { grid-template-columns: minmax(0, 1fr) auto minmax(200px, 230px); grid-template-areas: "tete rang boutons"; align-items: center; align-content: center; gap: 12px; padding: 6px 8px; }
+    .vh-carac .roll-buttons { flex-direction: row; }
+}
+/* Fiche très étroite : les boutons passent sous le nom et le rang */
+@container caracs (max-width: 500px) {
+    .vh-carac { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tete rang" "boutons boutons"; gap: 6px; }
+}

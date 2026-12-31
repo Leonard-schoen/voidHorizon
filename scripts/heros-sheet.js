@@ -1,14 +1,70 @@
-// Mana maximum selon le degré d'Arcane : 2 au départ, +2 par degré.
-// Une valeur à 0 ferait disparaître la ligne Mana de la fiche.
+// À l'écran, le mana s'appelle « Énergie ». Le nom « mana » reste dans le code et les données,
+// pour ne pas perdre les valeurs des personnages existants.
+// Mana de base selon le degré d'Arcane : 2 au départ, +2 par degré.
 const MANA_PAR_ARCANE = {
     "2d4": 2,   // Insensible
     "3d4": 4,   // Eveillé
     "4d4": 6,   // Novice
     "5d4": 8,   // Initié
-    "6d4": 10,   // Maître
+    "6d4": 10,  // Maître
     "7d4": 12   // Archimage
 };
-const getManaMax = arcane => MANA_PAR_ARCANE[arcane] ?? 0;
+
+// Nom affiché pour chaque cible de bonus d'un trait
+const NOMS_BONUS = {
+    martialite: "Martialité", pimpance: "Pimpance", acuite: "Acuité", arcane: "Arcane", agilite: "Agilité",
+    armor: "Armure", constitution: "Constitution", mana: "Énergie", resistance: "Résistance",
+    bonusEsquive: "Esquive", bonusBlocage: "Blocage", bonusParade: "Parade"
+};
+
+/**
+ * Mana maximum = base selon l'Arcane + traits « Mana » + bonus de mana des compétences.
+ * C'est la seule formule du mana. À 0, la ligne Mana disparaît de la fiche.
+ */
+function getManaMax(actor, arcane = actor.system.arcane?.value) {
+    const base = MANA_PAR_ARCANE[arcane] ?? MANA_PAR_ARCANE["2d4"];
+    const traits = Object.values(actor.system.traits ?? {})
+        .reduce((total, t) => total + (t?.bonusTarget === "mana" ? parseInt(t.bonusValue) || 0 : 0), 0);
+    const competences = Object.values(actor.system.skills ?? {})
+        .reduce((total, c) => total + (parseInt(c?.manaBonus) || 0), 0);
+    return Math.max(0, base + traits + competences);
+}
+
+// Caractéristiques, dans l'ordre d'affichage. Les six noms vont du rang 1 (2d4) au rang 6 (7d4).
+// Icône : assets/icons/<clé>.png
+const CARACTERISTIQUES = {
+    martialite: { nom: "Martialité", rangs: ["Incompétent", "Combatif", "Soldat", "Expérimenté", "Vétéran", "Légende"] },
+    agilite:    { nom: "Agilité",    rangs: ["Gourd", "Raide", "Ordinaire", "Adroit", "Leste", "Félin"] },
+    acuite:     { nom: "Acuité",     rangs: ["Aveugle", "Distrait", "Alerte", "Vif", "Clairvoyant", "Fulgurant"] },
+    pimpance:   { nom: "Pimpance",   rangs: ["Tâche", "Pas top", "Honnête", "Beau", "Splendide", "Ramirez"] },
+    arcane:     { nom: "Arcane",     rangs: ["Insensible", "Eveillé", "Novice", "Initié", "Maître", "Archimage"] }
+};
+const DES_RANG = ["2d4", "3d4", "4d4", "5d4", "6d4", "7d4"];
+const MALUS_ARMURE_AGILITE = { tissu: 0, legere: -4, lourde: -8, blindee: -16 };
+const signe = n => (n < 0 ? `${n}` : `+${n}`);
+
+/** Tout ce qu'une carte de caractéristique affiche : rang, bonus et plages de dés. */
+function getCaracteristique(actor, cle) {
+    const { nom, rangs } = CARACTERISTIQUES[cle];
+    const rang = Math.max(1, DES_RANG.indexOf(actor.system[cle]?.value) + 1);
+    const traits = Object.values(actor.system.traits ?? {})
+        .reduce((total, t) => total + (t?.bonusTarget === cle ? parseInt(t.bonusValue) || 0 : 0), 0);
+    const armure = cle === "agilite" ? MALUS_ARMURE_AGILITE[actor.system.armor?.type] ?? 0 : 0;
+    const bonus = traits + armure;
+    const plage = (min, max) => `${Math.max(1, min + bonus)}-${Math.max(1, max + bonus)}`;
+    return {
+        cle, nom, rang,
+        rangNom: rangs[rang - 1],
+        de: DES_RANG[rang - 1],
+        deUnsafe: `1d${8 + 4 * rang}`,
+        safe: plage(rang + 1, 4 * (rang + 1)),
+        unsafe: plage(1, 8 + 4 * rang),
+        bonus: signe(bonus),
+        sens: bonus > 0 ? "plus" : bonus < 0 ? "moins" : "nul",
+        detail: `Traits : ${signe(traits)}` + (armure ? ` / Armure : ${signe(armure)}` : ""),
+        options: rangs.map((n, i) => ({ nom: n, rang: i + 1, de: DES_RANG[i], choisi: i + 1 === rang, atteint: i < rang }))
+    };
+}
 
 class HeroSheet extends foundry.appv1.sheets.ActorSheet {
     /** @override */
@@ -79,8 +135,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         
         // Initialiser le mana avec la valeur maximale basée sur l'Arcane si c'est la première fois
         if (data.actor.system.mana.value === 0 && data.actor.system.mana.max === 0) {
-            const arcaneValue = data.actor.system.arcane?.value || "2d4";
-            const maxMana = getManaMax(arcaneValue);
+            const maxMana = getManaMax(data.actor);
             data.actor.system.mana.value = maxMana;
             data.actor.system.mana.max = maxMana;
         }
@@ -1130,7 +1185,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         // Si c'est un changement d'Arcane, mettre à jour seulement l'affichage du mana localement
         if (field === "system.arcane.value") {
             // Calculer le nouveau mana maximum basé sur la nouvelle valeur d'Arcane
-            const newMaxMana = getManaMax(value);
+            const newMaxMana = getManaMax(this.actor, value);
             
             // Mettre à jour seulement l'affichage local, pas la sauvegarde
             this.actor.system.mana.max = newMaxMana;
@@ -1266,60 +1321,6 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     /**
-     * Retourne le label d'affichage pour une statistique
-     * @param {string} statName - Le nom de la statistique
-     * @param {string} value - La valeur de la statistique
-     * @returns {string} - Le label d'affichage
-     * @private
-     */
-    _getStatLabel(statName, value) {
-        const mappings = {
-            'martialite': {
-                "2d4": "Incompétent",
-                "3d4": "Combatif",
-                "4d4": "Soldat",
-                "5d4": "Expérimenté",
-                "6d4": "Vétéran",
-                "7d4": "Légende"
-            },
-            'pimpance': {
-                "2d4": "Tâche",
-                "3d4": "Pas top",
-                "4d4": "Honnête",
-                "5d4": "Beau",
-                "6d4": "Splendide",
-                "7d4": "Ramirez"
-            },
-            'acuite': {
-                "2d4": "Aveugle",
-                "3d4": "Distrait",
-                "4d4": "Alerte",
-                "5d4": "Vif",
-                "6d4": "Clairvoyant",
-                "7d4": "Fulgurant"
-            },
-            'arcane': {
-                "2d4": "Insensible",
-                "3d4": "Eveillé",
-                "4d4": "Novice",
-                "5d4": "Initié",
-                "6d4": "Maître",
-                "7d4": "Archimage"
-            },
-            'agilite': {
-                "2d4": "Gourd",
-                "3d4": "Maladroit",
-                "4d4": "Ordinaire",
-                "5d4": "Adroit",
-                "6d4": "Leste",
-                "7d4": "Félin"
-            }
-        };
-        
-        return mappings[statName]?.[value] || value;
-    }
-
-    /**
      * Obtient la valeur totale de constitution incluant les bonus des traits
      * @returns {number} - Valeur totale de constitution
      * @private
@@ -1410,76 +1411,8 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
      * @param {number} penalty - Le malus d'agilité actuel
      * @private
      */
-    _updateAgilityDiceRanges(penalty) {
-        const agilityStatBlock = this.element.find('.stat-block').filter(function() {
-            return $(this).find('label[data-stat="agilite"]').length > 0;
-        });
-        
-        if (agilityStatBlock.length > 0) {
-            const safeRange = agilityStatBlock.find('.safe-range');
-            const unsafeRange = agilityStatBlock.find('.unsafe-range');
-            
-            if (safeRange.length > 0 && unsafeRange.length > 0) {
-                const agiliteValue = this.actor.system.agilite?.value || "2d4";
-                
-                // Calculer les nouvelles plages avec le malus
-                const safeRangeMap = {
-                    "2d4": { min: 2, max: 8 },
-                    "3d4": { min: 3, max: 12 },
-                    "4d4": { min: 4, max: 16 },
-                    "5d4": { min: 5, max: 20 },
-                    "6d4": { min: 6, max: 24 },
-                    "7d4": { min: 7, max: 28 }
-                };
-                
-                const unsafeRangeMap = {
-                    "2d4": { min: 1, max: 12 },
-                    "3d4": { min: 1, max: 16 },
-                    "4d4": { min: 1, max: 20 },
-                    "5d4": { min: 1, max: 24 },
-                    "6d4": { min: 1, max: 28 },
-                    "7d4": { min: 1, max: 32 }
-                };
-                
-                const safeRangeData = safeRangeMap[agiliteValue];
-                const unsafeRangeData = unsafeRangeMap[agiliteValue];
-                
-                if (safeRangeData && unsafeRangeData) {
-                    let safeText, unsafeText;
-                    
-                    if (penalty < 0) {
-                        // Appliquer le malus
-                        const safeMin = Math.max(1, safeRangeData.min + penalty);
-                        const safeMax = Math.max(1, safeRangeData.max + penalty);
-                        const unsafeMin = Math.max(1, unsafeRangeData.min + penalty);
-                        const unsafeMax = Math.max(1, unsafeRangeData.max + penalty);
-                        
-                        safeText = `${safeMin}-${safeMax}`;
-                        unsafeText = `${unsafeMin}-${unsafeMax}`;
-                    } else {
-                        // Pas de malus
-                        safeText = `${safeRangeData.min}-${safeRangeData.max}`;
-                        unsafeText = `${unsafeRangeData.min}-${unsafeRangeData.max}`;
-                    }
-                    
-                    // Mettre à jour l'affichage
-                    safeRange.html(`<i class="fas fa-shield-alt"></i> ${safeText}`);
-                    unsafeRange.html(`<i class="fas fa-skull-crossbones"></i> ${unsafeText}`);
-                    
-                    // Mettre à jour aussi l'affichage du bonus avec la classe CSS appropriée
-                    const bonusDisplay = agilityStatBlock.find('.bonus-display');
-                    if (bonusDisplay.length > 0) {
-                        if (penalty < 0) {
-                            bonusDisplay.addClass('agility-with-penalty');
-                            bonusDisplay.html(`${penalty}`);
-                        } else {
-                            bonusDisplay.removeClass('agility-with-penalty');
-                            bonusDisplay.html('+0');
-                        }
-                    }
-                }
-            }
-        }
+    _updateAgilityDiceRanges() {
+        this._updateAllDiceRanges();
     }
     
     /**
@@ -1487,114 +1420,15 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
      * @private
      */
     _updateAllDiceRanges() {
-        // Mettre à jour les ranges pour toutes les caractéristiques
-        const statBlocks = this.element.find('.stat-block');
-        
-        statBlocks.each((index, block) => {
-            const $block = $(block);
-            const safeRange = $block.find('.safe-range');
-            const unsafeRange = $block.find('.unsafe-range');
-            
-            if (safeRange.length > 0 && unsafeRange.length > 0) {
-                // Déterminer quelle caractéristique est affichée dans ce bloc
-                let statName = null;
-                let statValue = null;
-                
-                if ($block.find('label[data-stat="martialite"]').length > 0) {
-                    statName = 'martialite';
-                    statValue = this.actor.system.martialite?.value;
-                } else if ($block.find('label[data-stat="agilite"]').length > 0) {
-                    statName = 'agilite';
-                    statValue = this.actor.system.agilite?.value;
-                } else if ($block.find('label[data-stat="acuite"]').length > 0) {
-                    statName = 'acuite';
-                    statValue = this.actor.system.acuite?.value;
-                } else if ($block.find('label[data-stat="pimpance"]').length > 0) {
-                    statName = 'pimpance';
-                    statValue = this.actor.system.pimpance?.value;
-                } else if ($block.find('label[data-stat="arcane"]').length > 0) {
-                    statName = 'arcane';
-                    statValue = this.actor.system.arcane?.value;
-                }
-                
-                if (statName && statValue) {
-                    // Calculer le bonus total pour cette caractéristique
-                    let totalBonus = 0;
-                    
-                    // Bonus de trait
-                    if (this.actor.system.traitBonuses && this.actor.system.traitBonuses[statName]) {
-                        totalBonus += this.actor.system.traitBonuses[statName];
-                    }
-                    
-                    // Malus d'agilité dû à l'armure (seulement pour l'agilité)
-                    if (statName === 'agilite') {
-                        const armorType = this.actor.system.armor?.type;
-                        if (armorType) {
-                            const armorPenalties = {
-                                'tissu': 0,
-                                'legere': -4,
-                                'lourde': -8,
-                                'blindee': -16
-                            };
-                            const armorPenalty = armorPenalties[armorType] || 0;
-                            totalBonus += armorPenalty;
-                        }
-                    }
-                    
-                    // Mettre à jour l'affichage du bonus
-                    const bonusDisplay = $block.find('.bonus-display');
-                    if (bonusDisplay.length > 0) {
-                        // Appliquer la classe CSS spéciale pour l'agilité avec malus d'armure
-                        if (statName === 'agilite' && totalBonus < 0) {
-                            bonusDisplay.addClass('agility-with-penalty');
-                        } else {
-                            bonusDisplay.removeClass('agility-with-penalty');
-                        }
-                        
-                        if (totalBonus > 0) {
-                            bonusDisplay.html(`+${totalBonus}`);
-                        } else if (totalBonus < 0) {
-                            bonusDisplay.html(`${totalBonus}`);
-                        } else {
-                            bonusDisplay.html('+0');
-                        }
-                    }
-                    
-                    // Calculer les nouvelles plages avec le bonus
-                    const rangeMap = {
-                        "2d4": { min: 2, max: 8 },
-                        "3d4": { min: 3, max: 12 },
-                        "4d4": { min: 4, max: 16 },
-                        "5d4": { min: 5, max: 20 },
-                        "6d4": { min: 6, max: 24 },
-                        "7d4": { min: 7, max: 28 }
-                    };
-                    
-                    const unsafeRangeMap = {
-                        "2d4": { min: 1, max: 12 },
-                        "3d4": { min: 1, max: 16 },
-                        "4d4": { min: 1, max: 20 },
-                        "5d4": { min: 1, max: 24 },
-                        "6d4": { min: 1, max: 28 },
-                        "7d4": { min: 1, max: 32 }
-                    };
-                    
-                    const safeRangeData = rangeMap[statValue];
-                    const unsafeRangeData = unsafeRangeMap[statValue];
-                    
-                    if (safeRangeData && unsafeRangeData) {
-                        // Appliquer le bonus aux ranges
-                        const safeMin = Math.max(1, safeRangeData.min + totalBonus);
-                        const safeMax = Math.max(1, safeRangeData.max + totalBonus);
-                        const unsafeMin = Math.max(1, unsafeRangeData.min + totalBonus);
-                        const unsafeMax = Math.max(1, unsafeRangeData.max + totalBonus);
-                        
-                        // Mettre à jour l'affichage
-                        safeRange.html(`<i class="fas fa-shield-alt"></i> ${safeMin}-${safeMax}`);
-                        unsafeRange.html(`<i class="fas fa-skull-crossbones"></i> ${unsafeMin}-${unsafeMax}`);
-                    }
-                }
-            }
+        this.element.find('.vh-carac').each((index, carte) => {
+            const c = getCaracteristique(this.actor, carte.dataset.stat);
+            const texte = (classe, valeur) => carte.querySelector(classe).textContent = valeur;
+            texte('.safe-range', c.safe);
+            texte('.unsafe-range', c.unsafe);
+            texte('.vh-rang-num', `Rang ${c.rang}`);
+            texte('.vh-bonus', c.bonus);
+            carte.querySelector('.vh-bonus').className = `vh-bonus ${c.sens}`;
+            carte.querySelectorAll('.vh-points b').forEach((point, i) => point.classList.toggle('plein', i < c.rang));
         });
         
         // Mettre à jour les ranges d'attaques d'armes
@@ -1995,13 +1829,12 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     /**
-     * Mana maximum, selon le degré d'Arcane
+     * Mana maximum (Arcane + traits + compétences)
      * @returns {number}
      * @private
      */
     _getTotalMana() {
-        const arcaneValue = this.actor.system.arcane?.value || "2d4";
-        return getManaMax(arcaneValue);
+        return getManaMax(this.actor);
     }
 
     /**
@@ -2548,6 +2381,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         this.element.find('#skill-description-input').val('');
         this.element.find('#skill-characteristic-input').val('');
         this.element.find('#skill-mastery-input').val('2d4');
+        this.element.find('#skill-mana-input').val('');
         
         // Changer le titre et le bouton de sauvegarde
         formContainer.find('h4').text('Nouvelle compétence');
@@ -2571,6 +2405,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         const description = this.element.find('#skill-description-input').val().trim();
         const characteristic = this.element.find('#skill-characteristic-input').val();
         const mastery = this.element.find('#skill-mastery-input').val();
+        const manaBonus = parseInt(this.element.find('#skill-mana-input').val()) || 0;
         const isEdit = this.element.find('#skill-save-btn').attr('data-edit-skill-id');
         
         // Validation des champs
@@ -2592,7 +2427,8 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
                 name: name,
                 description: description,
                 characteristic: characteristic,
-                mastery: mastery
+                mastery: mastery,
+                manaBonus: manaBonus
             };
             
             console.log('Données de la compétence:', skillData);
@@ -2656,6 +2492,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         this.element.find('#skill-description-input').val('');
         this.element.find('#skill-characteristic-input').val('');
         this.element.find('#skill-mastery-input').val('2d4');
+        this.element.find('#skill-mana-input').val('');
     }
 
     /**
@@ -2692,6 +2529,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         this.element.find('#skill-description-input').val(skill.description);
         this.element.find('#skill-characteristic-input').val(skill.characteristic);
         this.element.find('#skill-mastery-input').val(skill.mastery);
+        this.element.find('#skill-mana-input').val(skill.manaBonus || '');
         
         // Changer le titre et le bouton de sauvegarde
         formContainer.find('h4').text('Modifier la compétence');
@@ -3198,7 +3036,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
         // Si c'est un changement d'Arcane, mettre à jour seulement l'affichage du mana localement
         if (field === "system.arcane.value") {
             // Calculer le nouveau mana maximum basé sur la nouvelle valeur d'Arcane
-            const newMaxMana = getManaMax(value);
+            const newMaxMana = getManaMax(this.actor, value);
             
             // Mettre à jour seulement l'affichage local, pas la sauvegarde
             this.actor.system.mana.max = newMaxMana;
@@ -3714,50 +3552,7 @@ class HeroSheet extends foundry.appv1.sheets.ActorSheet {
      * @private
      */
     _getStatLabel(statName, value) {
-        const mappings = {
-            'martialite': {
-                "2d4": "Incompétent",
-                "3d4": "Combatif",
-                "4d4": "Soldat",
-                "5d4": "Expérimenté",
-                "6d4": "Vétéran",
-                "7d4": "Légende"
-            },
-            'pimpance': {
-                "2d4": "Tâche",
-                "3d4": "Pas top",
-                "4d4": "Honnête",
-                "5d4": "Beau",
-                "6d4": "Splendide",
-                "7d4": "Ramirez"
-            },
-            'acuite': {
-                "2d4": "Aveugle",
-                "3d4": "Distrait",
-                "4d4": "Alerte",
-                "5d4": "Vif",
-                "6d4": "Clairvoyant",
-                "7d4": "Fulgurant"
-            },
-            'arcane': {
-                "2d4": "Insensible",
-                "3d4": "Eveillé",
-                "4d4": "Novice",
-                "5d4": "Initié",
-                "6d4": "Maître",
-                "7d4": "Archimage"
-            },
-            'agilite': {
-                "2d4": "Challengé",
-                "3d4": "Lourdeau",
-                "4d4": "Bien",
-                "5d4": "Rapide",
-                "6d4": "Très rapide",
-                "7d4": "Très très rapide"
-            }
-        };
-        
-        return mappings[statName]?.[value] || value;
+        return CARACTERISTIQUES[statName]?.rangs[DES_RANG.indexOf(value)] ?? value;
     }
 
     /**
@@ -4097,11 +3892,10 @@ function registerHeroSheet() {
              return penaltyMap[armorType] || 0;
          }
 
-        // Helper pour calculer le mana total basé sur le degré d'Arcane
-        Handlebars.registerHelper('getTotalMana', function(actor) {
-            const arcaneValue = actor.system.arcane?.value || "2d4";
-            return getManaMax(arcaneValue);
-        });
+        // Mana maximum (Arcane + traits + compétences)
+        Handlebars.registerHelper('getCaracteristiques', actor => Object.keys(CARACTERISTIQUES).map(cle => getCaracteristique(actor, cle)));
+        Handlebars.registerHelper('getNomBonus', cible => NOMS_BONUS[cible] ?? cible);
+        Handlebars.registerHelper('getTotalMana', actor => getManaMax(actor));
 
         // Helper pour calculer la résistance du personnage
         // Bonus de Résistance, affiché avec son signe : la formule est dans module/defense.js

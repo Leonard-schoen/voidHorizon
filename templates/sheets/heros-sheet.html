@@ -55,343 +55,54 @@
                 <div class="main">
                     <div class="main-fiche">
                         <div>
-                            <div class="stats-grid">
-                                <div class="stat-block">
-                                    <div class="stat-header">
-                                        <img src="systems/voidHorizon/assets/icons/martialite.png" class="stat-icon"
-                                            alt="Martialité">
-                                        <label class="rollable" data-stat="martialite">Martialité</label>
-                                    </div>
-                                    <div class="stat-controls">
-                                        <select name="system.martialite.value" class="edit-mode">
-                                            {{#select system.martialite.value}}
-                                            <option value="2d4">Incompétent</option>
-                                            <option value="3d4">Combatif</option>
-                                            <option value="4d4">Soldat</option>
-                                            <option value="5d4">Expérimenté</option>
-                                            <option value="6d4">Vétéran</option>
-                                            <option value="7d4">Légende</option>
-                                            {{/select}}
-                                        </select>
-                                        <div class="read-mode">{{#if (eq system.martialite.value
-                                            "2d4")}}Incompétent{{else if (eq system.martialite.value
-                                            "3d4")}}Combatif{{else if (eq system.martialite.value "4d4")}}Soldat{{else
-                                            if (eq system.martialite.value "5d4")}}Expérimenté{{else if (eq
-                                            system.martialite.value "6d4")}}Vétéran{{else if (eq system.martialite.value
-                                            "7d4")}}Légende{{else}}{{system.martialite.value}}{{/if}}</div>
-                                    </div>
-
-
-
-                                    <div class="roll-buttons">
-                                        <button type="button" class="roll-dice-btn safe" data-stat="martialite"
-                                            data-unsafe="false"
-                                            title="Lancer les dés de Martialité (Mode Safe - {{system.martialite.value}})">
-                                            <i class="fas fa-shield-alt"></i> Safe
-                                        </button>
-                                        <button type="button" class="roll-dice-btn unsafe" data-stat="martialite"
-                                            data-unsafe="true"
-                                            title="Lancer les dés de Martialité (Mode Unsafe - {{#if (eq system.martialite.value "
-                                            2d4")}}1d12{{else if (eq system.martialite.value "3d4" )}}1d16{{else if (eq
-                                            system.martialite.value "4d4" )}}1d20{{else if (eq
-                                            system.martialite.value "5d4" )}}1d24{{else if (eq
-                                            system.martialite.value "6d4" )}}1d28{{else if (eq
-                                            system.martialite.value "7d4"
-                                            )}}1d32{{else}}{{system.martialite.value}}{{/if}})">
-                                            <i class="fas fa-skull-crossbones"></i> Unsafe
-                                        </button>
-                                    </div>
-                                    <div class="dice-ranges">
-                                        <span class="range-info safe-range">
-                                            <i class="fas fa-shield-alt"></i> {{#if (eq system.martialite.value
-                                            "2d4")}}2-8{{else if (eq system.martialite.value "3d4")}}3-12{{else if (eq
-                                            system.martialite.value "4d4")}}4-16{{else if (eq system.martialite.value
-                                            "5d4")}}5-20{{else if (eq system.martialite.value "6d4")}}6-24{{else if (eq
-                                            system.martialite.value "7d4")}}7-28{{else}}?-?{{/if}}
-                                        </span>
-                                        <span class="range-info bonus-display">
-                                            +0
-                                        </span>
-                                        <span class="range-info unsafe-range">
-                                            <i class="fas fa-skull-crossbones"></i> {{#if (eq system.martialite.value
-                                            "2d4")}}1-12{{else if (eq system.martialite.value "3d4")}}1-16{{else if (eq
-                                            system.martialite.value "4d4")}}1-20{{else if (eq system.martialite.value
-                                            "5d4")}}1-24{{else if (eq system.martialite.value "6d4")}}1-28{{else if (eq
-                                            system.martialite.value "7d4")}}1-32{{else}}?-?{{/if}}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div class="stat-block">
-                                    <div class="stat-header">
-                                        <img src="systems/voidHorizon/assets/icons/agilite.png" class="stat-icon"
-                                            alt="Agilité">
-                                        <label class="rollable" data-stat="agilite">Agilité</label>
-                                    </div>
-                                    <div class="stat-controls">
-                                        <select name="system.agilite.value" class="edit-mode">
-                                            {{#select system.agilite.value}}
-                                            <option value="2d4">Gourd</option>
-                                            <option value="3d4">Raide</option>
-                                            <option value="4d4">Ordinaire</option>
-                                            <option value="5d4">Adroit</option>
-                                            <option value="6d4">Leste</option>
-                                            <option value="7d4">Félin</option>
-                                            {{/select}}
-                                        </select>
-                                                        <div class="read-mode">{{#if (eq system.agilite.value "2d4")}}Gourd{{else if
-                    (eq system.agilite.value "3d4")}}Raide{{else if (eq system.agilite.value
-                    "4d4")}}Ordinaire{{else if (eq system.agilite.value "5d4")}}Adroit{{else if
-                    (eq system.agilite.value "6d4")}}Leste{{else if (eq system.agilite.value
-                    "7d4")}}Félin{{else}}{{system.agilite.value}}{{/if}}</div>
-                                    </div>
-
-
-
-                                    <div class="roll-buttons">
-                                        <button type="button" class="roll-dice-btn safe" data-stat="agilite"
-                                            data-unsafe="false"
-                                            title="Lancer les dés d'Agilité (Mode Safe - {{system.agilite.value}})">
-                                            <i class="fas fa-shield-alt"></i> Safe
-                                        </button>
-                                        <button type="button" class="roll-dice-btn unsafe" data-stat="agilite"
-                                            data-unsafe="true"
-                                            title="Lancer les dés d'Agilité (Mode Unsafe - {{#if (eq system.agilite.value "
-                                            2d4")}}1d12{{else if (eq system.agilite.value "3d4" )}}1d16{{else if (eq
-                                            system.agilite.value "4d4" )}}1d20{{else if (eq system.agilite.value "5d4"
-                                            )}}1d24{{else if (eq system.agilite.value "6d4" )}}1d28{{else if (eq
-                                            system.agilite.value "7d4" )}}1d32{{else}}{{system.agilite.value}}{{/if}})">
-                                            <i class="fas fa-skull-crossbones"></i> Unsafe
-                                        </button>
-                                    </div>
-                                    <div class="dice-ranges">
-                                        <span class="range-info safe-range">
-                                            <i class="fas fa-shield-alt"></i> {{#if (eq system.agilite.value
-                                            "2d4")}}2-8{{else if (eq system.agilite.value "3d4")}}3-12{{else if (eq
-                                            system.agilite.value "4d4")}}4-16{{else if (eq system.agilite.value
-                                            "5d4")}}5-20{{else if (eq system.agilite.value "6d4")}}6-24{{else if (eq
-                                            system.agilite.value "7d4")}}7-28{{else}}?-?{{/if}}
-                                        </span>
-                                        <span class="range-info bonus-display">
-                                            +0
-                                        </span>
-                                        <span class="range-info unsafe-range">
-                                            <i class="fas fa-skull-crossbones"></i> {{#if (eq system.agilite.value
-                                            "2d4")}}1-12{{else if (eq system.agilite.value "3d4")}}1-16{{else if (eq
-                                            system.agilite.value "4d4")}}1-20{{else if (eq system.agilite.value
-                                            "5d4")}}1-24{{else if (eq system.agilite.value "6d4")}}1-28{{else if (eq
-                                            system.agilite.value "7d4")}}1-32{{else}}?-?{{/if}}
-                                        </span>
-                                    </div>
-
-                                    <!-- Affichage du mouvement disponible -->
-                                    <div class="movement-display">
-                                        <div class="movement-label">
-                                            <i class="fas fa-running"></i> Mouvement disponible
+                            <!-- Caractéristiques : une carte par ligne de la table CARACTERISTIQUES (heros-sheet.js) -->
+                            <div class="vh-caracs">
+                                <div class="stats-grid">
+                                    {{#each (getCaracteristiques actor)}}
+                                    <div class="stat-block vh-carac" data-stat="{{cle}}">
+                                        <div class="vh-carac-tete">
+                                            <img src="systems/voidHorizon/assets/icons/{{cle}}.png" class="stat-icon" alt="">
+                                            <div class="vh-carac-noms">
+                                                <label class="rollable" data-stat="{{cle}}">{{nom}}</label>
+                                                <div class="read-mode">{{rangNom}}</div>
+                                                <select name="system.{{cle}}.value" class="edit-mode">
+                                                    {{#each options}}
+                                                    <option value="{{de}}" {{#if choisi}}selected{{/if}}>{{rang}}. {{nom}}</option>
+                                                    {{/each}}
+                                                </select>
+                                            </div>
                                         </div>
-                                                        <div class="movement-value">
-                                                            <div class="movement-distance">
-{{getMovementAvailable system.agilite.value actor}}m 
-                                                            </div>
-                                                            <div class="movement-squares">
-{{getMovementSquares system.agilite.value actor}} cases
-                                                            </div>
-                    
-                </div>
+                                        <div class="vh-carac-rang">
+                                            <span class="vh-rang-num">Rang {{rang}}</span>
+                                            <span class="vh-points">{{#each options}}<b class="{{#if atteint}}plein{{/if}}"></b>{{/each}}</span>
+                                            <span class="vh-bonus {{sens}}" data-tooltip="{{detail}}">{{bonus}}</span>
+                                        </div>
+                                        <div class="roll-buttons">
+                                            <button type="button" class="roll-dice-btn safe" data-stat="{{cle}}" data-unsafe="false"
+                                                title="{{nom}}, mode Safe ({{de}})">
+                                                <i class="fas fa-shield-alt"></i><span>Safe</span><span class="safe-range">{{safe}}</span>
+                                            </button>
+                                            <button type="button" class="roll-dice-btn unsafe" data-stat="{{cle}}" data-unsafe="true"
+                                                title="{{nom}}, mode Unsafe ({{deUnsafe}})">
+                                                <i class="fas fa-skull-crossbones"></i><span>Unsafe</span><span class="unsafe-range">{{unsafe}}</span>
+                                            </button>
+                                        </div>
                                     </div>
-
+                                    {{/each}}
                                 </div>
+                            </div>
 
-                                <div class="stat-block">
-                                    <div class="stat-header">
-                                        <img src="systems/voidHorizon/assets/icons/acuite.png" class="stat-icon"
-                                            alt="Acuité">
-                                        <label class="rollable" data-stat="acuite">Acuité</label>
+                            <div class="vh-sous-caracs">
+                                <!-- Mouvement disponible -->
+                                <div class="movement-display">
+                                    <div class="movement-label">
+                                        <i class="fas fa-running"></i> Mouvement disponible
                                     </div>
-                                    <div class="stat-controls">
-                                        <select name="system.acuite.value" class="edit-mode" data-dtype="String">
-                                            {{#select system.acuite.value}}
-                                            <option value="2d4">Aveugle</option>
-                                            <option value="3d4">Distrait</option>
-                                            <option value="4d4">Alerte</option>
-                                            <option value="5d4">Vif</option>
-                                            <option value="6d4">Clairvoyant</option>
-                                            <option value="7d4">Fulgurant</option>
-                                            {{/select}}
-                                        </select>
-                                        <div class="read-mode">{{#if (eq system.acuite.value "2d4")}}Aveugle{{else if
-                                            (eq system.acuite.value "3d4")}}Distrait{{else if (eq system.acuite.value
-                                            "4d4")}}Alerte{{else if (eq system.acuite.value "5d4")}}Vif{{else if (eq
-                                            system.acuite.value "6d4")}}Clairvoyant{{else if (eq system.acuite.value
-                                            "7d4")}}Fulgurant{{else}}{{system.acuite.value}}{{/if}}</div>
-                                    </div>
-
-
-
-                                    <div class="roll-buttons">
-                                        <button type="button" class="roll-dice-btn safe" data-stat="acuite"
-                                            data-unsafe="false"
-                                            title="Lancer les dés d'Acuité (Mode Safe - {{system.acuite.value}})">
-                                            <i class="fas fa-shield-alt"></i> Safe
-                                        </button>
-                                        <button type="button" class="roll-dice-btn unsafe" data-stat="acuite"
-                                            data-unsafe="true"
-                                            title="Lancer les dés d'Acuité (Mode Unsafe - {{#if (eq system.acuite.value "
-                                            2d4")}}1d12{{else if (eq system.acuite.value "3d4" )}}1d16{{else if (eq
-                                            system.acuite.value "4d4" )}}1d20{{else if (eq system.acuite.value "5d4"
-                                            )}}1d24{{else if (eq system.acuite.value "6d4" )}}1d28{{else if (eq
-                                            system.acuite.value "7d4" )}}1d32{{else}}{{system.acuite.value}}{{/if}})">
-                                            <i class="fas fa-skull-crossbones"></i> Unsafe
-                                        </button>
-                                    </div>
-                                    <div class="dice-ranges">
-                                        <span class="range-info safe-range">
-                                            <i class="fas fa-shield-alt"></i> {{#if (eq system.acuite.value
-                                            "2d4")}}2-8{{else if (eq system.acuite.value "3d4")}}3-12{{else if (eq
-                                            system.acuite.value "4d4")}}4-16{{else if (eq system.acuite.value
-                                            "5d4")}}5-20{{else if (eq system.acuite.value "6d4")}}6-24{{else if (eq
-                                            system.acuite.value "7d4")}}7-28{{else}}?-?{{/if}}
-                                        </span>
-                                        <span class="range-info bonus-display">
-                                            +0
-                                        </span>
-                                        <span class="range-info unsafe-range">
-                                            <i class="fas fa-skull-crossbones"></i> {{#if (eq system.acuite.value
-                                            "2d4")}}1-12{{else if (eq system.acuite.value "3d4")}}1-16{{else if (eq
-                                            system.acuite.value "4d4")}}1-20{{else if (eq system.acuite.value
-                                            "5d4")}}1-24{{else if (eq system.acuite.value "6d4")}}1-28{{else if (eq
-                                            system.acuite.value "7d4")}}1-32{{else}}?-?{{/if}}
-                                        </span>
+                                    <div class="movement-value">
+                                        <div class="movement-distance">{{getMovementAvailable system.agilite.value actor}}m</div>
+                                        <div class="movement-squares">{{getMovementSquares system.agilite.value actor}} cases</div>
                                     </div>
                                 </div>
-
-                                <div class="stat-block">
-                                    <div class="stat-header">
-                                        <img src="systems/voidHorizon/assets/icons/pimpance.png" class="stat-icon"
-                                            alt="Pimpance">
-                                        <label class="rollable" data-stat="pimpance">Pimpance</label>
-                                    </div>
-                                    <div class="stat-controls">
-                                        <select name="system.pimpance.value" class="edit-mode">
-                                            {{#select system.pimpance.value}}
-                                            <option value="2d4">Tâche</option>
-                                            <option value="3d4">Pas top</option>
-                                            <option value="4d4">Honnête</option>
-                                            <option value="5d4">Beau</option>
-                                            <option value="6d4">Splendide</option>
-                                            <option value="7d4">Ramirez</option>
-                                            {{/select}}
-                                        </select>
-                                        <div class="read-mode">{{#if (eq system.pimpance.value "2d4")}}Tâche{{else if
-                                            (eq system.pimpance.value "3d4")}}Pas top{{else if (eq system.pimpance.value
-                                            "4d4")}}Honnête{{else if (eq system.pimpance.value "5d4")}}Beau{{else if (eq
-                                            system.pimpance.value "6d4")}}Splendide{{else if (eq system.pimpance.value
-                                            "7d4")}}Ramirez{{else}}{{system.pimpance.value}}{{/if}}</div>
-                                    </div>
-
-
-
-                                    <div class="roll-buttons">
-                                        <button type="button" class="roll-dice-btn safe" data-stat="pimpance"
-                                            data-unsafe="false"
-                                            title="Lancer les dés de Pimpance (Mode Safe - {{system.pimpance.value}})">
-                                            <i class="fas fa-shield-alt"></i> Safe
-                                        </button>
-                                        <button type="button" class="roll-dice-btn unsafe" data-stat="pimpance"
-                                            data-unsafe="true"
-                                            title="Lancer les dés de Pimpance (Mode Unsafe - {{#if (eq system.pimpance.value "
-                                            2d4")}}1d12{{else if (eq system.pimpance.value "3d4" )}}1d16{{else if (eq
-                                            system.pimpance.value "4d4" )}}1d20{{else if (eq system.pimpance.value "5d4"
-                                            )}}1d24{{else if (eq system.pimpance.value "6d4" )}}1d28{{else if (eq
-                                            system.pimpance.value "7d4"
-                                            )}}1d32{{else}}{{system.pimpance.value}}{{/if}})">
-                                            <i class="fas fa-skull-crossbones"></i> Unsafe
-                                        </button>
-                                    </div>
-                                    <div class="dice-ranges">
-                                        <span class="range-info safe-range">
-                                            <i class="fas fa-shield-alt"></i> {{#if (eq system.pimpance.value
-                                            "2d4")}}2-8{{else if (eq system.pimpance.value "3d4")}}3-12{{else if (eq
-                                            system.pimpance.value "4d4")}}4-16{{else if (eq system.pimpance.value
-                                            "5d4")}}5-20{{else if (eq system.pimpance.value "6d4")}}6-24{{else if (eq
-                                            system.pimpance.value "7d4")}}7-28{{else}}?-?{{/if}}
-                                        </span>
-                                        <span class="range-info bonus-display">
-                                            +0
-                                        </span>
-                                        <span class="range-info unsafe-range">
-                                            <i class="fas fa-skull-crossbones"></i> {{#if (eq system.pimpance.value
-                                            "2d4")}}1-12{{else if (eq system.acuite.value "3d4")}}1-16{{else if (eq
-                                            system.pimpance.value "4d4")}}1-20{{else if (eq system.pimpance.value
-                                            "5d4")}}1-24{{else if (eq system.pimpance.value "6d4")}}1-28{{else if (eq
-                                            system.pimpance.value "7d4")}}1-32{{else}}?-?{{/if}}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div class="stat-block">
-                                    <div class="stat-header">
-                                        <img src="systems/voidHorizon/assets/icons/arcane.png" class="stat-icon"
-                                            alt="Arcane">
-                                        <label class="rollable" data-stat="arcane">Arcane</label>
-                                    </div>
-                                    <div class="stat-controls">
-                                        <select name="system.arcane.value" class="edit-mode">
-                                            {{#select system.arcane.value}}
-                                            <option value="2d4">Insensible</option>
-                                            <option value="3d4">Eveillé</option>
-                                            <option value="4d4">Novice</option>
-                                            <option value="5d4">Initié</option>
-                                            <option value="6d4">Maître</option>
-                                            <option value="7d4">Archimage</option>
-                                            {{/select}}
-                                        </select>
-                                        <div class="read-mode">{{#if (eq system.arcane.value "2d4")}}Insensible{{else if
-                                            (eq system.arcane.value "3d4")}}Eveillé{{else if (eq system.arcane.value
-                                            "4d4")}}Novice{{else if (eq system.arcane.value "5d4")}}Initié{{else if (eq
-                                            system.arcane.value "6d4")}}Maître{{else if (eq system.arcane.value
-                                            "7d4")}}Archimage{{else}}{{system.arcane.value}}{{/if}}</div>
-                                    </div>
-
-
-
-                                    <div class="roll-buttons">
-                                        <button type="button" class="roll-dice-btn safe" data-stat="arcane"
-                                            data-unsafe="false"
-                                            title="Lancer les dés d'Arcane (Mode Safe - {{system.arcane.value}})">
-                                            <i class="fas fa-shield-alt"></i> Safe
-                                        </button>
-                                        <button type="button" class="roll-dice-btn unsafe" data-stat="arcane"
-                                            data-unsafe="true"
-                                            title="Lancer les dés d'Arcane (Mode Unsafe - {{#if (eq system.arcane.value "
-                                            2d4")}}1d12{{else if (eq system.arcane.value "3d4" )}}1d16{{else if (eq
-                                            system.arcane.value "4d4" )}}1d20{{else if (eq system.arcane.value "5d4"
-                                            )}}1d24{{else if (eq system.arcane.value "6d4" )}}1d28{{else if (eq
-                                            system.arcane.value "7d4" )}}1d32{{else}}{{system.arcane.value}}{{/if}})">
-                                            <i class="fas fa-skull-crossbones"></i> Unsafe
-                                        </button>
-                                    </div>
-                                    <div class="dice-ranges">
-                                        <span class="range-info safe-range">
-                                            <i class="fas fa-shield-alt"></i> {{#if (eq system.arcane.value
-                                            "2d4")}}2-8{{else if (eq system.arcane.value "3d4")}}3-12{{else if (eq
-                                            system.arcane.value "4d4")}}4-16{{else if (eq system.arcane.value
-                                            "5d4")}}5-20{{else if (eq system.arcane.value "6d4")}}6-24{{else if (eq
-                                            system.arcane.value "7d4")}}7-28{{else}}?-?{{/if}}
-                                        </span>
-                                        <span class="range-info bonus-display">
-                                            +0
-                                        </span>
-                                        <span class="range-info unsafe-range">
-                                            <i class="fas fa-skull-crossbones"></i> {{#if (eq system.arcane.value
-                                            "2d4")}}1-12{{else if (eq system.arcane.value "3d4")}}1-16{{else if (eq
-                                            system.arcane.value "4d4")}}1-20{{else if (eq system.arcane.value
-                                            "5d4")}}1-24{{else if (eq system.arcane.value "6d4")}}1-28{{else if (eq
-                                            system.arcane.value "7d4")}}1-32{{else}}?-?{{/if}}
-                                        </span>
-                                    </div>
-                                </div>
-
                                 <div class="edit-mode-button">
                                     <button type="button" class="toggle-edit-mode"
                                         title="Cliquer pour éditer, cliquer à nouveau pour sauvegarder">
@@ -747,6 +458,7 @@
                                                         <option value="agilite">Agilité</option>
                                                         <option value="armor">Armure</option>
                                                         <option value="constitution">Constitution</option>
+                                                        <option value="mana">Énergie</option>
                                                         <option value="resistance">Résistance (toutes les défenses)</option>
                                                         <option value="bonusEsquive">Esquive</option>
                                                         <option value="bonusBlocage">Blocage</option>
@@ -779,7 +491,7 @@
                                                     <h4>{{trait.name}}</h4>
                                                     <span class="trait-bonus-display">
                                                         {{#if trait.bonusValue}}+{{/if}}{{trait.bonusValue}}
-                                                        {{trait.bonusTarget}}
+                                                        {{getNomBonus trait.bonusTarget}}
                                                     </span>
                                                 </div>
                                                 <div class="trait-controls">
@@ -854,6 +566,11 @@
                                                         <option value="4d4">Maître (4d4)</option>
                                                     </select>
                                                 </div>
+                                                <div class="skill-field">
+                                                    <label>Bonus d'énergie (facultatif) :</label>
+                                                    <input type="number" id="skill-mana-input" placeholder="+0" min="0"
+                                                        max="10" data-no-save="true" />
+                                                </div>
                                             </div>
                                             <div class="skill-form-actions">
                                                 <button type="button" class="skill-save-btn" id="skill-save-btn">
@@ -879,6 +596,9 @@
                                                         if (eq skill.mastery "3d4")}}Compagnon{{else if (eq
                                                         skill.mastery "4d4")}}Maître{{else}}{{skill.mastery}}{{/if}})
                                                     </span>
+                                                    {{#if skill.manaBonus}}
+                                                    <span class="skill-mastery-display">+{{skill.manaBonus}} énergie</span>
+                                                    {{/if}}
                                                 </div>
                                                 <div class="skill-controls">
                                                     <button type="button" class="skill-control skill-edit"
@@ -1073,7 +793,7 @@ Total: {{getTotalResistance actor}}">
                                 </div>
                             </div>
 
-                            <!-- Encadré État : PV, boucliers et mana. Une ligne vide n'est pas affichée -->
+                            <!-- Encadré État : PV, boucliers et énergie (« mana » dans le code). Une ligne vide n'est pas affichée -->
                             <div class="vh-encadre vh-vitalite">
                                 <div class="health-status">
                                     <span class="status-label">État :</span>
@@ -1116,7 +836,7 @@ Total: {{getTotalResistance actor}}">
                                 {{/if}}
                                 {{#if (getTotalMana actor)}}
                                 <div class="vh-ligne">
-                                    <span class="vh-ligne-titre">Mana</span>
+                                    <span class="vh-ligne-titre">Énergie</span>
                                     <div class="mana-container">
                                     {{#each (times (getTotalMana actor))}}
                                     <div class="mana-wrapper">

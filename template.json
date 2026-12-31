@@ -79,7 +79,7 @@
             "mana": {
                 "value": 0,
                 "max": 0,
-                "label": "Points de mana"
+                "label": "Points d'énergie"
             },
             "defense": {
                 "value": 10,
@@ -131,7 +131,7 @@
                 "mana": {
                     "value": 0,
                     "max": 0,
-                    "label": "Points de mana"
+                    "label": "Points d'énergie"
                 }
             },
             "acuite": {
