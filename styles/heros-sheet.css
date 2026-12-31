@@ -2275,3 +2275,11 @@ textarea:focus {
 .heros-sheet .tab-buttons .tab-button:not(.active):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--vh-secondaire) 18%, white); }
 .heros-sheet .tab-buttons .tab-button.active { background: var(--vh-secondaire); color: var(--vh-sur-secondaire); }
 .heros-sheet .tab-buttons .tab-button h2 { color: inherit; }
+
+/* ---------- Bordures de titres ajoutées par Foundry ou un module ---------- */
+/* Une règle extérieure « body.game .app h3 » souligne tous les titres. Les nôtres ont leur trait sur le bloc qui les
+   entoure : on retire donc la bordure du titre lui-même. La classe répétée rend la règle plus forte que l'autre,
+   et !important la protège si l'autre en a un aussi. */
+.heros-sheet.heros-sheet.heros-sheet :is(h1, h2, h3, h4) { border: none !important; }
+/* Seule exception : « Défense », qui porte son trait lui-même */
+.heros-sheet.heros-sheet.heros-sheet h4.vh-titre { border-bottom: 1px solid var(--vh-secondaire) !important; }
