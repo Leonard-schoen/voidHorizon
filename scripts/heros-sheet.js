@@ -54,9 +54,9 @@ const ARMURES = {
     lourde:  { nom: "Lourde",  boucliers: 2, agilite: -2, mouvement: -1.5 },
     blindee: { nom: "Blindée", boucliers: 4, agilite: -5, mouvement: -3 }
 };
-// Mouvement en mètres, avant l'effet de l'armure. La base est choisie pour que le plus lent
-// (rang 1 en blindée : 9 - 3) arrive juste au minimum de 6m, soit 4 cases.
-const MOUVEMENT_BASE = 9;       // rang 1 d'Agilité
+// Mouvement en mètres, avant l'effet de l'armure : 4 cases pour un Gourd (rang 1), 9 pour un Félin (rang 6).
+// L'armure ne fait jamais descendre sous le minimum de 4 cases.
+const MOUVEMENT_BASE = 6;       // rang 1 d'Agilité
 const MOUVEMENT_PAR_RANG = 1.5; // une case de plus par rang
 const MOUVEMENT_MIN = 6;
 const METRES_PAR_CASE = 1.5;
