@@ -1,3 +1,8 @@
+/* ---------- Couleurs de faction ----------
+   Valeurs par défaut, hors d'une fiche de héros. Sur une fiche, module/factions.js donne celles de la faction.
+   principale : titres, cadres, points de rang, boutons pleins / secondaire : boutons survolés, bonus */
+:root { --vh-principale: #800000; --vh-secondaire: #7a5200; }
+
 /* débug */
 section.chat-sidebar{
     overflow: auto;
@@ -26,7 +31,7 @@ img{
     flex-wrap: wrap;
     justify-content: flex-start;
     margin-bottom: 10px;
-    border-bottom: 2px solid #800000;
+    border-bottom: 2px solid var(--vh-principale);
     padding-bottom: 10px;
 }
 
@@ -35,7 +40,7 @@ img{
     margin-top: 8px;
     padding: 8px;
     background: transparent;
-    border: 1px solid rgba(128, 0, 0, 0.2);
+    border: 1px solid color-mix(in srgb, var(--vh-principale) 20%, transparent);
     border-radius: 4px;
     font-size: 0.85em;
 }
@@ -53,14 +58,14 @@ img{
 }
 
 .armor-source.total {
-    border-top: 1px solid rgba(128, 0, 0, 0.3);
+    border-top: 1px solid color-mix(in srgb, var(--vh-principale) 30%, transparent);
     padding-top: 6px;
     margin-top: 6px;
     font-weight: 600;
 }
 
 .source-label {
-    color: #800000;
+    color: var(--vh-principale);
     font-weight: 500;
     min-width: 80px;
 }
@@ -76,18 +81,18 @@ img{
     justify-content: space-between;
     align-items: center;
     padding-top: 6px;
-    border-top: 1px solid rgba(128, 0, 0, 0.3);
+    border-top: 1px solid color-mix(in srgb, var(--vh-principale) 30%, transparent);
     margin-top: 4px;
 }
 
 .total-label {
-    color: #800000;
+    color: var(--vh-principale);
     font-weight: bold;
     font-size: 1.1em;
 }
 
 .total-value {
-    color: #800000;
+    color: var(--vh-principale);
     font-weight: bold;
     font-size: 1.1em;
     text-align: right;
@@ -104,7 +109,7 @@ img{
 .resistance-value {
     font-size: 1.5em;
     font-weight: bold;
-    color: #800000;
+    color: var(--vh-principale);
     text-align: center;
     padding: 8px 16px;
     background: linear-gradient(135deg, #ff6b6b, #ee5a52);
@@ -331,7 +336,7 @@ img{
     align-items: center;
     justify-content: center;
     background: transparent;
-    /* border: 2px solid #800000; */
+    /* border: 2px solid var(--vh-principale); */
     border-radius: 4px;
     padding: 0.5rem;
 }
@@ -373,7 +378,7 @@ img{
 .faction-line label,
 .affinity-line label {
     min-width: 60px;
-    color: #800000;
+    color: var(--vh-principale);
     font-weight: bold;
 }
 
@@ -388,9 +393,9 @@ img{
 
 .faction-line select:focus,
 .affinity-line select:focus {
-    border-color: #800000;
+    border-color: var(--vh-principale);
     outline: none;
-    box-shadow: 0 0 3px rgba(128, 0, 0, 0.3);
+    box-shadow: 0 0 3px color-mix(in srgb, var(--vh-principale) 30%, transparent);
 }
 
 .charname {
@@ -406,9 +411,9 @@ img{
     margin: 0;
     font-size: 1.5em;
     font-weight: bold;
-    color: #800000;
+    color: var(--vh-principale);
     border: none;
-    border-bottom: 2px solid #800000;
+    border-bottom: 2px solid var(--vh-principale);
     background: none;
 }
 
@@ -417,7 +422,7 @@ img{
     height: 122px;
     margin-right: 10px;
     object-fit: cover;
-    /* border: 2px solid #800000; */
+    /* border: 2px solid var(--vh-principale); */
     border-radius: 4px;
 }
 
@@ -490,7 +495,7 @@ img{
 
 .stat-header label.rollable {
     cursor: pointer;
-    color: #800000;
+    color: var(--vh-principale);
     font-weight: bold;
     transition: color 0.2s ease;
     text-align: center;
@@ -507,10 +512,10 @@ img{
     position: static;
     width: 100%;
     height: 32px;
-    border: 2px solid #800000;
+    border: 2px solid var(--vh-principale);
     border-radius: 4px;
     background: linear-gradient(135deg, #f0f0f0, #d0d0d0);
-    color: #800000;
+    color: var(--vh-principale);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -522,10 +527,10 @@ img{
 }
 
 .roll-dice-btn:hover {
-    background: linear-gradient(135deg, #800000, #600000);
+    background: linear-gradient(135deg, var(--vh-principale), color-mix(in srgb, var(--vh-principale) 75%, black));
     color: white;
     transform: scale(1.1);
-    box-shadow: 0 4px 8px rgba(128, 0, 0, 0.4);
+    box-shadow: 0 4px 8px color-mix(in srgb, var(--vh-principale) 40%, transparent);
 }
 
 .roll-dice-btn:active {
@@ -651,9 +656,9 @@ img{
 }
 
 .stat-controls select:focus {
-    border-color: #800000;
+    border-color: var(--vh-principale);
     outline: none;
-    box-shadow: 0 0 3px rgba(128, 0, 0, 0.3);
+    box-shadow: 0 0 3px color-mix(in srgb, var(--vh-principale) 30%, transparent);
 }
 
 .health-status {
@@ -766,7 +771,7 @@ textarea {
 input[type="text"]:focus,
 input[type="number"]:focus,
 textarea:focus {
-    box-shadow: 0 0 5px #800000;
+    box-shadow: 0 0 5px var(--vh-principale);
     outline: none;
 }
 
@@ -794,16 +799,16 @@ textarea:focus {
     align-items: center;
     margin-bottom: 1rem;
     padding: 0.5rem;
-    border-bottom: 2px solid #800000;
+    border-bottom: 2px solid var(--vh-principale);
 }
 
 .inventory-header h2 {
     margin: 0;
-    color: #800000;
+    color: var(--vh-principale);
 }
 
 .create-item {
-    background: #800000;
+    background: var(--vh-principale);
     color: white;
     border: none;
     padding: 0.5rem 1rem;
@@ -816,7 +821,7 @@ textarea:focus {
 }
 
 .create-item:hover {
-    background: #600000;
+    background: color-mix(in srgb, var(--vh-principale) 75%, black);
 }
 
 .inventory-list {
@@ -841,7 +846,7 @@ textarea:focus {
 
 .item-name h3 {
     margin: 0;
-    color: #800000;
+    color: var(--vh-principale);
 }
 
 .item-controls {
@@ -856,7 +861,7 @@ textarea:focus {
 }
 
 .item-control:hover {
-    color: #800000;
+    color: var(--vh-principale);
 }
 
 .item-description {
@@ -915,7 +920,7 @@ textarea:focus {
 
 .status-label {
     font-weight: bold;
-    color: #800000;
+    color: var(--vh-principale);
 }
 
 .status-value {
@@ -1004,7 +1009,7 @@ textarea:focus {
 
 .health-column .health-status .status-label {
     font-weight: bold;
-    color: #800000;
+    color: var(--vh-principale);
     font-size: 1.1em;
 }
 
@@ -1012,7 +1017,7 @@ textarea:focus {
     padding: 5px 10px;
     border-radius: 3px;
     background: white;
-    border: 1px solid #800000;
+    border: 1px solid var(--vh-principale);
     text-align: center;
     min-width: 120px;
 }
@@ -1036,7 +1041,7 @@ textarea:focus {
     text-align: center;
     font-weight: bold;
     margin-bottom: 5px;
-    color: #800000;
+    color: var(--vh-principale);
 }
 
 .health-column .stats-row .resource-value,
@@ -1049,7 +1054,7 @@ textarea:focus {
     width: 60px;
     text-align: center;
     padding: 2px;
-    border: 1px solid #800000;
+    border: 1px solid var(--vh-principale);
     border-radius: 3px;
 }
 
@@ -1073,7 +1078,7 @@ textarea:focus {
     text-align: center;
     font-weight: bold;
     margin-bottom: 5px;
-    color: #800000;
+    color: var(--vh-principale);
 }
 
 .armor-section .resource-value,
@@ -1087,7 +1092,7 @@ textarea:focus {
     width: 60px;
     text-align: center;
     padding: 2px;
-    border: 1px solid #800000;
+    border: 1px solid var(--vh-principale);
     border-radius: 3px;
 }
 
@@ -1116,7 +1121,7 @@ textarea:focus {
 .toggle-edit-mode {
     background: none;
     border: none;
-    color: #800000;
+    color: var(--vh-principale);
     font-size: 1.2em;
     cursor: pointer;
     padding: 0.5rem;
@@ -1153,7 +1158,7 @@ textarea:focus {
     display: block;
     font-size: 1.2em;
     font-weight: bold;
-    color: #800000;
+    color: var(--vh-principale);
     padding: 0.25rem 0.5rem;
     border-radius: 4px;
     background: #f0f0f0;
@@ -1179,13 +1184,13 @@ textarea:focus {
 .editing .stat-controls select {
     pointer-events: auto;
     background-color: white;
-    border-color: #800000;
+    border-color: var(--vh-principale);
     color: #000;
 }
 
 .editing .rollable {
     pointer-events: auto;
-    color: #800000;
+    color: var(--vh-principale);
     cursor: pointer;
 }
 
@@ -1199,15 +1204,15 @@ textarea:focus {
     margin-bottom: 30px;
     padding: 20px;
     background: linear-gradient(135deg, #f8f9fa, #e9ecef);
-    border: 2px solid #800000;
+    border: 2px solid var(--vh-principale);
     border-radius: 8px;
 }
 
 .weapons-header h2 {
-    color: #800000;
+    color: var(--vh-principale);
     margin-bottom: 20px;
     text-align: center;
-    border-bottom: 2px solid #800000;
+    border-bottom: 2px solid var(--vh-principale);
     padding-bottom: 10px;
 }
 
@@ -1219,17 +1224,17 @@ textarea:focus {
 
 .weapon-slot {
     background: white;
-    border: 2px solid #800000;
+    border: 2px solid var(--vh-principale);
     border-radius: 8px;
     padding: 15px;
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
 .weapon-slot h3 {
-    color: #800000;
+    color: var(--vh-principale);
     margin-bottom: 15px;
     text-align: center;
-    border-bottom: 1px solid #800000;
+    border-bottom: 1px solid var(--vh-principale);
     padding-bottom: 10px;
 }
 
@@ -1266,7 +1271,7 @@ textarea:focus {
 }
 
 .roll-weapon-btn {
-    background: linear-gradient(135deg, #800000, #600000);
+    background: linear-gradient(135deg, var(--vh-principale), color-mix(in srgb, var(--vh-principale) 75%, black));
     color: white;
     border: none;
     border-radius: 6px;
@@ -1283,7 +1288,7 @@ textarea:focus {
 }
 
 .roll-weapon-btn:hover {
-    background: linear-gradient(135deg, #600000, #400000);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--vh-principale) 75%, black), color-mix(in srgb, var(--vh-principale) 50%, black));
     transform: translateY(-2px);
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
 }
@@ -1309,12 +1314,12 @@ textarea:focus {
 }
 
 .roll-weapon-btn.unsafe {
-    background: linear-gradient(135deg, #800000, #600000);
+    background: linear-gradient(135deg, var(--vh-principale), color-mix(in srgb, var(--vh-principale) 75%, black));
     flex: 1;
 }
 
 .roll-weapon-btn.unsafe:hover {
-    background: linear-gradient(135deg, #600000, #400000);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--vh-principale) 75%, black), color-mix(in srgb, var(--vh-principale) 50%, black));
 }
 
 /* Styles pour les ranges d'attaques d'armes */
@@ -1346,8 +1351,8 @@ textarea:focus {
 }
 
 .weapon-dice-ranges .weapon-unsafe-range {
-    border-color: #800000;
-    color: #600000;
+    border-color: var(--vh-principale);
+    color: color-mix(in srgb, var(--vh-principale) 75%, black);
 }
 
 .weapon-dice-ranges .weapon-bonus-display {
@@ -1525,21 +1530,21 @@ textarea:focus {
 .tab-buttons {
     display: flex;
     gap: 0;
-    border: 2px solid #800000;
+    border: 2px solid var(--vh-principale);
     border-radius: 6px;
     overflow: hidden;
 }
 
 .tab-button {
     background: linear-gradient(135deg, #f0f0f0, #e0e0e0);
-    color: #800000;
+    color: var(--vh-principale);
     border: none;
     padding: 12px 24px;
     cursor: pointer;
     font-size: 16px;
     font-weight: bold;
     transition: all 0.2s ease;
-    border-right: 1px solid #800000;
+    border-right: 1px solid var(--vh-principale);
 }
 
 .tab-button:last-child {
@@ -1552,7 +1557,7 @@ textarea:focus {
 }
 
 .tab-button.active {
-    background: linear-gradient(135deg, #800000, #600000);
+    background: linear-gradient(135deg, var(--vh-principale), color-mix(in srgb, var(--vh-principale) 75%, black));
     color: white;
 }
 
@@ -1576,13 +1581,13 @@ textarea:focus {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 20px;
-    border-bottom: 2px solid #800000;
+    border-bottom: 2px solid var(--vh-principale);
     padding-bottom: 10px;
 }
 
 .traits-header h3 {
     margin: 0;
-    color: #800000;
+    color: var(--vh-principale);
     font-size: 18px;
     font-weight: bold;
 }
@@ -1697,7 +1702,7 @@ textarea:focus {
  /* Styles pour l'onglet Compétences */
  .skills-section {
      background: rgba(255, 255, 255, 0.9);
-     border: 2px solid #800000;
+     border: 2px solid var(--vh-principale);
      border-radius: 8px;
      padding: 20px;
  }
@@ -1740,26 +1745,26 @@ textarea:focus {
 /* Styles pour les résultats de jets de dé des compétences dans le chat */
 .skill-roll-result {
     background: linear-gradient(135deg, #f8f9fa, #e9ecef);
-    border: 2px solid #800000;
+    border: 2px solid var(--vh-principale);
     border-radius: 8px;
     padding: 15px;
     margin: 10px 0;
-    box-shadow: 0 2px 8px rgba(128, 0, 0, 0.1);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--vh-principale) 10%, transparent);
 }
 
 .skill-roll-result h3 {
     margin: 0 0 15px 0;
-    color: #800000;
+    color: var(--vh-principale);
     font-size: 18px;
     font-weight: bold;
     text-align: center;
-    border-bottom: 1px solid rgba(128, 0, 0, 0.2);
+    border-bottom: 1px solid color-mix(in srgb, var(--vh-principale) 20%, transparent);
     padding-bottom: 8px;
 }
 
 .skill-roll-result h3 i {
     margin-right: 8px;
-    color: #800000;
+    color: var(--vh-principale);
 }
 
 .roll-details {
@@ -1771,7 +1776,7 @@ textarea:focus {
 .roll-details p {
     margin: 0;
     padding: 5px 0;
-    border-bottom: 1px solid rgba(128, 0, 0, 0.1);
+    border-bottom: 1px solid color-mix(in srgb, var(--vh-principale) 10%, transparent);
 }
 
 .roll-details p:last-child {
@@ -1779,7 +1784,7 @@ textarea:focus {
 }
 
 .roll-details strong {
-    color: #800000;
+    color: var(--vh-principale);
     font-weight: 600;
     min-width: 80px;
     display: inline-block;
@@ -1796,7 +1801,7 @@ textarea:focus {
 
 .mana-section h4 {
     margin: 0 0 15px 0;
-    color: #800000;
+    color: var(--vh-principale);
     font-size: 16px;
     font-weight: bold;
     text-align: center;
@@ -1857,7 +1862,7 @@ textarea:focus {
 /* Styles pour les résultats de lancers de dés */
 .voidhorizon-roll-result {
     background: linear-gradient(135deg, #f8f9fa, #e9ecef);
-    border: 2px solid #800000;
+    border: 2px solid var(--vh-principale);
     border-radius: 8px;
     padding: 15px;
     margin: 10px 0;
@@ -1866,11 +1871,11 @@ textarea:focus {
 
 .voidhorizon-roll-result h3 {
     margin: 0 0 15px 0;
-    color: #800000;
+    color: var(--vh-principale);
     font-size: 18px;
     font-weight: bold;
     text-align: center;
-    border-bottom: 2px solid #800000;
+    border-bottom: 2px solid var(--vh-principale);
     padding-bottom: 8px;
 }
 
@@ -1885,7 +1890,7 @@ textarea:focus {
 }
 
 .roll-details strong {
-    color: #800000;
+    color: var(--vh-principale);
     font-weight: 600;
 }
 
@@ -1932,16 +1937,16 @@ textarea:focus {
 .roll-total {
     font-size: 18px;
     font-weight: bold;
-    color: #800000;
-    background: rgba(128, 0, 0, 0.1);
+    color: var(--vh-principale);
+    background: color-mix(in srgb, var(--vh-principale) 10%, transparent);
     padding: 4px 8px;
     border-radius: 4px;
-    border: 1px solid #800000;
+    border: 1px solid var(--vh-principale);
 }
 
 .roll-dice {
-    background: rgba(128, 0, 0, 0.05);
-    border: 1px solid rgba(128, 0, 0, 0.2);
+    background: color-mix(in srgb, var(--vh-principale) 5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--vh-principale) 20%, transparent);
     border-radius: 6px;
     padding: 10px;
 }
@@ -1951,21 +1956,21 @@ textarea:focus {
     padding: 6px;
     background: rgba(255, 255, 255, 0.7);
     border-radius: 4px;
-    border-left: 3px solid #800000;
+    border-left: 3px solid var(--vh-principale);
 }
 
 .die-formula {
     font-weight: bold;
-    color: #800000;
+    color: var(--vh-principale);
     margin-right: 8px;
 }
 
 .die-values {
     font-family: 'Courier New', monospace;
-    background: rgba(128, 0, 0, 0.1);
+    background: color-mix(in srgb, var(--vh-principale) 10%, transparent);
     padding: 2px 6px;
     border-radius: 3px;
-    border: 1px solid rgba(128, 0, 0, 0.3);
+    border: 1px solid color-mix(in srgb, var(--vh-principale) 30%, transparent);
 }
 
 /* Styles pour les succès et échecs critiques */
@@ -2048,8 +2053,8 @@ textarea:focus {
 .vh-resultat.rate { color: #2e8b57; }
 .vh-detail { font-size: 0.9em; opacity: 0.8; margin: 2px 0; }
 /* Encadré Défense de la fiche */
-.vh-encadre { border: 1px solid #800000; border-radius: 6px; padding: 8px; }
-.vh-encadre .vh-titre { margin: 0 0 8px; padding-bottom: 4px; border: none; border-bottom: 1px solid #800000; color: #800000; font-size: 1.1em; font-weight: bold; text-align: center; }
+.vh-encadre { border: 1px solid var(--vh-principale); border-radius: 6px; padding: 8px; }
+.vh-encadre .vh-titre { margin: 0 0 8px; padding-bottom: 4px; border: none; border-bottom: 1px solid var(--vh-principale); color: var(--vh-principale); font-size: 1.1em; font-weight: bold; text-align: center; }
 .vh-encadre .protection-bonuses { margin: 8px 0 0; padding: 0; border: none; background: none; }
 .vh-encadre .protection-bonus-row { gap: 4px; }
 .vh-encadre .protection-bonus { flex: 1 1 0; min-width: 0; }
@@ -2071,11 +2076,11 @@ textarea:focus {
 .resistance-roll-btn.encaisser:hover { background: linear-gradient(135deg, #6f6f6f, #5a5a5a); transform: translateY(-1px); }
 .vh-boutons .vh-bouton:hover { filter: brightness(0.9); }
 .resistance-display { gap: 2px; }
-.vh-sous-titre { font-size: 0.8em; color: #800000; text-align: center; }
+.vh-sous-titre { font-size: 0.8em; color: var(--vh-principale); text-align: center; }
 /* Armure, Constitution et Résistance sur une même ligne */
 .health-column .vh-trois .stat, .health-column .vh-trois .resource { flex: 1 1 0; min-width: 0; }
 /* Titres des deux lignes : même style */
-.health-column .vh-trois label, .vh-encadre .bonus-label { margin-bottom: 5px; color: #800000; font-size: 0.85em; font-weight: bold; text-transform: none; letter-spacing: normal; }
+.health-column .vh-trois label, .vh-encadre .bonus-label { margin-bottom: 5px; color: var(--vh-principale); font-size: 0.85em; font-weight: bold; text-transform: none; letter-spacing: normal; }
 .health-column .vh-trois .stat-value { display: flex; justify-content: center; }
 .vh-defense-tour { margin-top: 10px; }
 /* Deux boutons par ligne */
@@ -2085,11 +2090,11 @@ textarea:focus {
 
 /* En-tête : le nom et le rang forment un seul bloc, souligné une seule fois.
    Le préfixe .heros-sheet passe devant les règles de npc-sheet.css, chargé après ce fichier */
-.heros-sheet .vh-identite { margin: 5px 0 12px; border-bottom: 2px solid #800000; padding-bottom: 4px; text-align: center; }
-.heros-sheet .vh-identite:focus-within { background: rgba(128, 0, 0, 0.05); }
+.heros-sheet .vh-identite { margin: 5px 0 12px; border-bottom: 2px solid var(--vh-principale); padding-bottom: 4px; text-align: center; }
+.heros-sheet .vh-identite:focus-within { background: color-mix(in srgb, var(--vh-principale) 5%, transparent); }
 .heros-sheet .vh-identite .charname { height: auto; margin: 0; border: none; }
 .heros-sheet .vh-identite input, .heros-sheet .vh-identite input:hover, .heros-sheet .vh-identite input:focus { display: block; width: 100%; max-width: none; height: auto; margin: 0; padding: 0; border: none; border-radius: 0; outline: none; box-shadow: none; background: none; text-align: center; }
-.heros-sheet .vh-identite .charname input { color: #800000; font-size: 1.5em; line-height: 1.2; }
+.heros-sheet .vh-identite .charname input { color: var(--vh-principale); font-size: 1.5em; line-height: 1.2; }
 .heros-sheet .vh-identite .vh-rang { color: #555555; font-size: 1.1em; line-height: 1.4; }
 
 /* En-tête sur toute la largeur : avatar à gauche, blason à droite, le bloc du milieu au centre (500px maximum) */
@@ -2103,12 +2108,12 @@ textarea:focus {
 
 /* Encadré État : PV, boucliers et mana, une ligne chacun */
 .heros-sheet .vh-vitalite { margin-top: 12px; }
-.heros-sheet .vh-vitalite .health-status { flex-direction: row; justify-content: center; gap: 6px; margin: 0 0 4px; padding: 0 0 4px; background: none; border-radius: 0; border-bottom: 1px solid #800000; }
+.heros-sheet .vh-vitalite .health-status { flex-direction: row; justify-content: center; gap: 6px; margin: 0 0 4px; padding: 0 0 4px; background: none; border-radius: 0; border-bottom: 1px solid var(--vh-principale); }
 .heros-sheet .vh-vitalite .status-value { flex: 0 1 auto; min-width: 0; padding: 0; background: none; border: none; font-weight: bold; }
 /* Inconscient : à court de mana, même violet que les étoiles */
 .heros-sheet .vh-vitalite .status-unconscious { color: #7b3fb5; }
 .heros-sheet .vh-ligne { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
-.heros-sheet .vh-ligne-titre { flex: 0 0 62px; text-align: left; color: #800000; font-size: 0.85em; font-weight: bold; }
+.heros-sheet .vh-ligne-titre { flex: 0 0 62px; text-align: left; color: var(--vh-principale); font-size: 0.85em; font-weight: bold; }
 .heros-sheet .vh-ligne .hearts-container, .heros-sheet .vh-ligne .armor-container, .heros-sheet .vh-ligne .mana-container { display: flex; flex: 1; flex-flow: row wrap; justify-content: flex-start; gap: 3px; width: auto; max-width: none; margin: 0; padding: 0; background: none; border: none; }
 .heros-sheet .vh-ligne .heart-wrapper, .heros-sheet .vh-ligne .shield-wrapper, .heros-sheet .vh-ligne .mana-wrapper { position: static; width: auto; height: auto; margin: 0; }
 /* Les icônes sont des boutons : on retire le cadre et le fond que Foundry leur ajoute */
@@ -2127,28 +2132,28 @@ textarea:focus {
 /* Conteneur mesuré par les @container plus bas : c'est la place réelle dans la fiche, pas la fenêtre du navigateur */
 .vh-caracs { container: caracs / inline-size; }
 .vh-caracs .stats-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0; }
-.vh-carac { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tete bonus" "boutons boutons"; align-content: start; gap: 8px; padding: 8px; border: 1px solid #800000; border-radius: 6px; text-align: left; }
+.vh-carac { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tete bonus" "boutons boutons"; align-content: start; gap: 8px; padding: 8px; border: 1px solid var(--vh-principale); border-radius: 6px; text-align: left; }
 .vh-carac-tete { grid-row: 1; grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .vh-carac .stat-icon { flex: 0 0 34px; width: 34px; height: 34px; margin: 0; border: none; object-fit: contain; }
 .vh-carac-noms { flex: 1; min-width: 0; }
-.vh-carac label.rollable { display: block; margin: 0; padding: 0; color: #800000; font-size: 15px; font-weight: bold; line-height: 1.2; }
+.vh-carac label.rollable { display: block; margin: 0; padding: 0; color: var(--vh-principale); font-size: 15px; font-weight: bold; line-height: 1.2; }
 .heros-sheet .vh-carac .read-mode { min-width: 0; margin: 0; padding: 0; background: none; border: none; color: #333; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: left; }
-.heros-sheet .vh-carac select { flex: 0 1 130px; width: auto; min-width: 0; height: 24px; padding: 0 4px; background: white; border: 1px solid #800000; border-radius: 4px; color: #333; font-size: 12px; }
+.heros-sheet .vh-carac select { flex: 0 1 130px; width: auto; min-width: 0; height: 24px; padding: 0 4px; background: white; border: 1px solid var(--vh-principale); border-radius: 4px; color: #333; font-size: 12px; }
 /* Nom du rang, puis un point plein par rang atteint */
 .vh-carac-rang { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .vh-carac .vh-bonus { grid-area: bonus; align-self: start; }
 .vh-points { display: flex; gap: 2px; }
-.vh-points b { width: 8px; height: 8px; border: 1.5px solid #800000; border-radius: 50%; box-sizing: border-box; }
-.vh-points b.plein { background: #800000; }
+.vh-points b { width: 8px; height: 8px; border: 1.5px solid var(--vh-principale); border-radius: 50%; box-sizing: border-box; }
+.vh-points b.plein { background: var(--vh-principale); }
 .vh-bonus { min-width: 28px; font-size: 15px; font-weight: bold; text-align: right; }
-.vh-bonus.plus { color: #1f6b2a; }
+.vh-bonus.plus { color: var(--vh-secondaire); }
 .vh-bonus.moins { color: #b3261e; }
 .vh-bonus.nul { color: #6b675e; }
 .vh-carac .roll-buttons { grid-area: boutons; display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .vh-carac .roll-dice-btn { flex: 1 1 0; display: flex; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; height: 26px; min-height: 26px; margin: 0; padding: 0 8px; border: none; box-shadow: none; font-size: 13px; font-weight: 600; line-height: 26px; white-space: nowrap; }
 .vh-carac .roll-dice-btn i { margin: 0; font-size: 12px; }
 /* Mouvement, sur une ligne et toute la largeur, au-dessus des cartes et du cadre Défense */
-.vh-mouvement { display: flex; align-items: baseline; gap: 6px; width: 100%; margin: 0 0 -8px; color: #800000; font-size: 14px; }
+.vh-mouvement { display: flex; align-items: baseline; gap: 6px; width: 100%; margin: 0 0 -8px; color: var(--vh-principale); font-size: 14px; }
 .vh-mouvement span:first-of-type { font-weight: bold; }
 .vh-mouvement strong { color: #333; font-size: 16px; }
 .vh-mouvement .vh-cases { color: #4a4740; }
@@ -2178,15 +2183,15 @@ textarea:focus {
 .heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe) { background: rgba(255, 255, 255, 0.4); border: 1px solid color-mix(in srgb, var(--ton) 45%, transparent); border-radius: 4px; box-shadow: none; color: #3a3731; font-weight: 500; line-height: 24px; text-shadow: none; transition: background 0.15s, color 0.15s; }
 .heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe) :is(i, span:last-child) { color: var(--ton); font-weight: 700; }
 .heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe) i { font-weight: 900; }
-.heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe):is(:hover, :focus-visible) { background: var(--ton); border-color: var(--ton); transform: none; filter: none; }
+.heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe):is(:hover, :focus-visible) { background: var(--vh-secondaire); border-color: var(--vh-secondaire); transform: none; filter: none; }
 .heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe):is(:hover, :focus-visible), .heros-sheet :is(.vh-carac, .vh-attaque) button:is(.safe, .unsafe):is(:hover, :focus-visible) :is(i, span) { color: white; }
 
 /* ---------- Équipement (voir module/equipement.js) ---------- */
-.vh-equipement { container: equipement / inline-size; padding: 14px; background: rgba(255, 255, 255, 0.55); border: 1px solid #800000; border-radius: 6px; }
-.vh-objet { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 8px; border: 1px solid rgba(128, 0, 0, 0.25); border-radius: 6px; text-align: left; }
+.vh-equipement { container: equipement / inline-size; padding: 14px; background: rgba(255, 255, 255, 0.55); border: 1px solid var(--vh-principale); border-radius: 6px; }
+.vh-objet { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 8px; border: 1px solid color-mix(in srgb, var(--vh-principale) 25%, transparent); border-radius: 6px; text-align: left; }
 .vh-objet + .vh-objet { margin-top: 6px; }
 /* Un objet tenu ou porté ressort, les autres sont en retrait */
-.vh-objet.actif { background: rgba(255, 255, 255, 0.75); border-color: #800000; }
+.vh-objet.actif { background: rgba(255, 255, 255, 0.75); border-color: var(--vh-principale); }
 .vh-places { display: flex; gap: 4px; }
 .heros-sheet .vh-place { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; min-height: 0; margin: 0; padding: 0; background: rgba(255, 255, 255, 0.7); border: 1px solid #8d877a; border-radius: 4px; box-shadow: none; color: #5f5a50; font-size: 16px; line-height: 1; cursor: pointer; }
 .heros-sheet .vh-place i { margin: 0; font-size: 16px; }
@@ -2194,11 +2199,10 @@ textarea:focus {
 .heros-sheet .vh-place svg { width: 19px; height: 19px; fill: currentColor; }
 .heros-sheet .vh-place svg .trait { fill: none; stroke: white; stroke-width: 1.4; stroke-linecap: round; }
 .heros-sheet .vh-place small { position: absolute; right: 2px; bottom: 1px; font-size: 9px; font-weight: bold; line-height: 1; }
-.heros-sheet .vh-place:hover:not(:disabled) { border-color: #800000; color: #800000; }
-.heros-sheet .vh-place.on, .heros-sheet .vh-place.on:hover { background: #800000; border-color: #800000; color: white; }
-.heros-sheet .vh-place.on svg .trait { stroke: #800000; }
+.heros-sheet .vh-place.on, .heros-sheet .vh-place.on:hover { background: var(--vh-principale); border-color: var(--vh-principale); color: white; }
+.heros-sheet .vh-place.on svg .trait { stroke: var(--vh-principale); }
 .heros-sheet .vh-place:disabled { opacity: 0.22; cursor: not-allowed; }
-.vh-objet-titre strong { color: #800000; font-size: 15px; }
+.vh-objet-titre strong { color: var(--vh-principale); font-size: 15px; }
 .vh-objet-titre span { margin-left: 4px; color: #4a4740; font-size: 12px; }
 .vh-objet-infos { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; font-size: 13px; }
 .vh-qualite { font-weight: bold; }
@@ -2208,24 +2212,23 @@ textarea:focus {
 .vh-qualite.q3 { color: #1a56b0; }
 .vh-qualite.q4 { color: #6f2da8; }
 .vh-qualite.q5 { color: #a34700; }
-.vh-effet { color: #333; }
+.vh-equipement .vh-effet { color: var(--vh-secondaire); font-weight: 600; }
 .vh-objet-description { margin-top: 3px; color: #4a4740; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
 .vh-attaque { display: grid; gap: 4px; width: 140px; }
 .heros-sheet .vh-attaque button { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 26px; min-height: 0; margin: 0; padding: 0 8px; border: none; border-radius: 4px; box-shadow: none; color: white; font-size: 13px; font-weight: 600; line-height: 26px; white-space: nowrap; }
 .heros-sheet .vh-attaque button i { margin: 0; font-size: 12px; }
 .vh-objet-actions { grid-column: -2 / -1; grid-row: 1; justify-self: end; display: flex; gap: 2px; }
 .vh-equipement .traits-header { margin-bottom: 10px; padding-bottom: 6px; border-bottom-width: 1px; }
-.heros-sheet .vh-ajouter { width: auto; height: 28px; min-height: 0; margin: 0; padding: 0 10px; background: #800000; border: none; border-radius: 4px; box-shadow: none; color: white; font-size: 13px; font-weight: 600; line-height: 28px; white-space: nowrap; }
-.heros-sheet .vh-ajouter:hover { background: #9c1c1c; transform: none; }
-.heros-sheet .vh-objet-actions button { width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; background: none; border: none; box-shadow: none; color: #800000; font-size: 13px; line-height: 26px; cursor: pointer; }
+.heros-sheet .vh-ajouter { width: auto; height: 28px; min-height: 0; margin: 0; padding: 0 10px; background: var(--vh-principale); border: none; border-radius: 4px; box-shadow: none; color: white; font-size: 13px; font-weight: 600; line-height: 28px; white-space: nowrap; }
+.heros-sheet .vh-objet-actions button { width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; background: none; border: none; box-shadow: none; color: var(--vh-principale); font-size: 13px; line-height: 26px; cursor: pointer; }
 .heros-sheet .vh-objet-actions button i { margin: 0; }
 .vh-objet-aide { margin: 0 0 10px; color: #4a4740; font-size: 13px; text-align: center; }
 /* Traits et compétences : mêmes lignes, sans les icônes de gauche */
 .vh-objet.vh-simple { grid-template-columns: minmax(0, 1fr) auto auto; }
-.vh-objet-titre .vh-effet { color: #333; font-size: 13px; }
+.vh-objet-titre .vh-effet { font-size: 13px; }
 /* Formulaires des trois onglets */
-.vh-equipement .trait-form-container { margin-bottom: 10px; padding: 10px; background: rgba(255, 255, 255, 0.75); border: 1px solid #800000; border-radius: 6px; box-shadow: none; }
-.vh-equipement .trait-form h4 { margin: 0 0 8px; color: #800000; font-size: 15px; text-align: left; }
+.vh-equipement .trait-form-container { margin-bottom: 10px; padding: 10px; background: rgba(255, 255, 255, 0.75); border: 1px solid var(--vh-principale); border-radius: 6px; box-shadow: none; }
+.vh-equipement .trait-form h4 { margin: 0 0 8px; color: var(--vh-principale); font-size: 15px; text-align: left; }
 .vh-equipement .trait-form-fields { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 10px; margin-bottom: 10px; }
 .vh-equipement .trait-field { gap: 2px; min-width: 0; text-align: left; }
 .vh-equipement .trait-field:nth-child(2) { grid-column: auto; }
@@ -2234,14 +2237,13 @@ textarea:focus {
 .heros-sheet .vh-equipement .trait-field :is(input, select, textarea) { width: 100%; margin: 0; padding: 4px 8px; background: rgba(255, 255, 255, 0.9); border: 1px solid #8d877a; border-radius: 4px; color: #222; font-family: inherit; font-size: 13px; }
 .heros-sheet .vh-equipement .trait-field :is(input, select) { height: 28px; }
 .heros-sheet .vh-equipement .trait-field textarea { min-height: 44px; }
-.heros-sheet .vh-equipement .trait-field :is(input, select, textarea):focus { border-color: #800000; box-shadow: none; outline: 1px solid #800000; }
+.heros-sheet .vh-equipement .trait-field :is(input, select, textarea):focus { border-color: var(--vh-principale); box-shadow: none; outline: 1px solid var(--vh-principale); }
 .vh-equipement .trait-form-actions { justify-content: flex-end; gap: 6px; }
-.heros-sheet .vh-equipement .trait-form-actions button { width: auto; height: 28px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid #800000; border-radius: 4px; box-shadow: none; font-size: 13px; font-weight: 600; line-height: 26px; }
-.heros-sheet .vh-equipement .trait-form-actions .trait-save-btn { background: #800000; color: white; }
-.heros-sheet .vh-equipement .trait-form-actions .trait-cancel-btn { background: transparent; color: #800000; }
-.heros-sheet .vh-equipement .trait-form-actions button:hover { transform: none; filter: brightness(1.15); }
+.heros-sheet .vh-equipement .trait-form-actions button { width: auto; height: 28px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid var(--vh-principale); border-radius: 4px; box-shadow: none; font-size: 13px; font-weight: 600; line-height: 26px; }
+.heros-sheet .vh-equipement .trait-form-actions .trait-save-btn { background: var(--vh-principale); color: white; }
+.heros-sheet .vh-equipement .trait-form-actions .trait-cancel-btn { background: transparent; color: var(--vh-principale); }
 .vh-total-armures { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; color: #2b2b2b; font-size: 13px; }
-.vh-total-armures strong { color: #800000; }
+.vh-total-armures strong { color: var(--vh-principale); }
 .vh-objet-vide { margin: 8px 0; color: #4a4740; text-align: center; }
 /* Fiche resserrée : les attaques passent sous l'objet, côte à côte */
 @container equipement (max-width: 560px) {
@@ -2254,3 +2256,15 @@ textarea:focus {
     .vh-objet:not(.vh-simple) .vh-objet-corps { grid-column: 1 / -1; grid-row: 2; }
     .vh-objet:not(.vh-simple) .vh-attaque { grid-row: 3; }
 }
+
+/* ---------- Couleur secondaire de la faction : boutons survolés ---------- */
+/* Les boutons de défense gardent leurs couleurs : elles servent de code pour la défense du tour */
+.heros-sheet :is(.vh-ajouter, .tab-button:not(.active)):is(:hover, :focus-visible),
+.heros-sheet .vh-equipement .trait-form-actions button:is(:hover, :focus-visible) { background: var(--vh-secondaire); border-color: var(--vh-secondaire); color: white; transform: none; }
+.heros-sheet .tab-button:not(.active):is(:hover, :focus-visible) h2 { color: white; }
+.heros-sheet .vh-place:not(.on):hover:not(:disabled) { border-color: var(--vh-secondaire); color: var(--vh-secondaire); }
+.heros-sheet :is(.vh-objet-actions button, .vh-editer .toggle-edit-mode):is(:hover, :focus-visible) { background: none; color: var(--vh-secondaire); }
+
+/* Bonus de défense, et filets rouges qui viennent de npc-sheet.css */
+.heros-sheet .bonus-value { border-color: color-mix(in srgb, var(--vh-secondaire) 40%, transparent); color: var(--vh-secondaire); }
+.heros-sheet .sheet-header { border-bottom-color: var(--vh-principale); }

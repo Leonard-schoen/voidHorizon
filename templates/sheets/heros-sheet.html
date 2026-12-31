@@ -1,4 +1,5 @@
-<form class="{{#if isReadOnly}}read-only{{/if}} voidHorizon-sheet heros-sheet" autocomplete="off">
+<form class="{{#if isReadOnly}}read-only{{/if}} voidHorizon-sheet heros-sheet" autocomplete="off"
+    {{#with (getFaction actor)}}data-faction="{{cle}}" style="--vh-principale: {{principale}}; --vh-secondaire: {{secondaire}}"{{/with}}>
     <header class="sheet-header">
         <div class="header-main">
             <img class="profile-img" src="{{actor.img}}" data-edit="img" title="{{actor.name}}" />
@@ -14,20 +15,10 @@
                         <div class="faction-line">
                             <label>Faction:</label>
                             <select name="system.faction.value">
-                                <option value="caradoc" {{selected "caradoc" system.faction.value}}>Compagnie Caradoc
-                                </option>
-                                <option value="sauvignon" {{selected "sauvignon" system.faction.value}}>Sauvignon
-                                </option>
-                                <option value="banniere-rouge" {{selected "banniere-rouge" system.faction.value}}>
-                                    Bannière rouge</option>
-                                <option value="banniere-verte" {{selected "banniere-verte" system.faction.value}}>
-                                    Bannière verte</option>
-
-                                    <option value="caradocce" {{selected "caradocce" system.faction.value}}>
-                                        Caradocce</option>
-                                        <option value="PA" {{selected "PA" system.faction.value}}>
-                                            Port Amethyste</option>
-                                </select>
+                                {{#each (getFactions actor)}}
+                                <option value="{{cle}}" {{#if choisie}}selected{{/if}}>{{nom}}</option>
+                                {{/each}}
+                            </select>
                         </div>
                         <div class="affinity-line">
                             <label>Affinité:</label>
@@ -46,8 +37,7 @@
                 </div>
             </div>
             <div class="faction-crest">
-                <img src="systems/voidHorizon/assets/crests/{{system.faction.value}}.png"
-                    alt="Blason {{system.faction.value}}" />
+                {{#with (getFaction actor)}}<img src="systems/voidHorizon/assets/crests/{{cle}}.png" alt="Blason {{nom}}" />{{/with}}
             </div>
         </div>
         <div class="main-content">
